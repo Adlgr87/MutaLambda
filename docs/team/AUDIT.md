@@ -150,12 +150,73 @@ Results:
 
 Neither PR #40 nor issue #35 is modified by this work.
 
+## Post-fix verification
+
+The same `scripts/verify.sh` command was run after the repairs on 2026-12-28:
+
+```sh
+./scripts/verify.sh
+```
+
+Result: exit 0, 63 s wall time. Ruff, Black (351 tracked Python files), the
+scoped mypy gate, pytest, E2E, CLI smoke, benchmark and evidence validation all
+passed.
+
+| Metric | Base measurement | Post-fix measurement |
+|---|---|---|
+| Pytest total | 1123 | 1155 |
+| Pytest passed | 1106 | 1146 |
+| Pytest failed | 8 | 0 |
+| Pytest skipped | 9 | 9 |
+| Fast E2E scenarios | 3 passed, no JUnit | 3 passed, JUnit emitted |
+| Coverage (`muta_lambda`, `muta_ext`, `cli`) | 60.5172 % (6436 / 10635) | 60.51 % (6436 / 10636) |
+| Pytest duration with coverage | 103.72 s | 46.04 s |
+| Full verification duration | not measured | 63 s |
+| Black tracked files compliant | 234 / 347 | 351 / 351 |
+| Ruff hard-error selection | pass | pass |
+
+The 32 additional pytest cases are the workflow, evidence, benchmark and
+MicroVM regression contracts added by this change. Coverage is essentially
+unchanged; the one-statement difference comes from the repaired benchmark and
+harness code entering the measured source universe. No coverage floor was
+added.
+
+Final local benchmark evidence used seed 42, three repetitions, 5 generations,
+2 islands, population 4 and 20,000 parse iterations. End-to-end samples were
+2.196, 2.144 and 1.769 s (mean 2.036 s). Raw parse minimum was 65.98 µs/op versus
+0.0615 µs/op warm. Checkpoint JSON was 255.6 KB / 6.667 ms and compressed
+msgpack 5.4 KB / 1.728 ms. The corrected benchmark measures one serialization per
+repetition; the baseline script accidentally appended three JSON documents to
+one buffer before reporting its size, so baseline and final JSON byte counts are
+not directly comparable.
+
+### Repairs uncovered by the baseline
+
+- `llm_backend._estimate_tokens("")` now returns the one-token minimum required
+  by its existing test contract.
+- `MicroVMRunner` now mounts the virtual-environment and base interpreter
+  prefixes read-only, executes the resolved interpreter, and passes only
+  read-only site-package paths through `PYTHONPATH`. This fixes uv/setup-python
+  symlink failures without adding a writable host bind. The regression test
+  failed before the fix and the full MicroVM test file passes afterwards.
+- N1 API fingerprinting and the initial candidate parse now reuse the existing
+  AST parse cache. The latency contract keeps its 1 ms product budget and 5 ms
+  wall sanity limit, but times an uninstrumented child process after warmup so
+  coverage tracer overhead is not mistaken for product latency. The test failed
+  under baseline coverage instrumentation and passes afterwards without
+  changing either threshold.
+- Mandatory pytest commands no longer use blanket reruns. Besides being
+  unnecessary after the fixes, reruns were duplicated as extra JUnit cases and
+  made totals disagree with pytest's final summary.
+
 ## Baseline limitations
 
 - No GPU was available. GPU performance is **NO MEDIDO**; CPU results are never
-  labelled GPU.
-- The MicroVM failures above prevent a fully green local suite on this host. The
-  report preserves them rather than deselecting tests.
+  labelled GPU, and the GPU workflow job is explicitly skipped.
+- Broader Ruff rules and repository-wide mypy still have pre-existing debt. The
+  mandatory Ruff gate preserves the old flake8 hard-error classes; mypy is scoped
+  to the new evidence tooling. Neither limitation is hidden by a silent gate.
 - The coverage run includes instrumentation overhead and is not directly
-  comparable in duration with a non-coverage CI job.
+  comparable in duration with a non-coverage CI job. The N1 performance contract
+  is therefore timed in an uninstrumented child after warmup.
 - Historical self-reported counts from PR #40 are not used as baseline evidence.

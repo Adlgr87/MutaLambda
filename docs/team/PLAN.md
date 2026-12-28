@@ -52,3 +52,23 @@ Branch: `team/mutalambda/ci-evidence`.
 - Only tracked files are linted/formatted; generated environments and reports
   are excluded.
 - GPU absence is reported as skipped/NO MEDIDO, never as a CPU speedup.
+
+## Execution status
+
+- P0-1 test inventory: complete; workflows, testing guide and deployment helper
+  use the real tree and standalone E2E harness.
+- P0-2 locked installation: complete; suite jobs use the same locked `cli`,
+  `uast` and `dev` extras.
+- P0-3 CPU/GPU honesty: complete; the CPU-only workflow replaced the misleading
+  GPU matrix and the GPU job is explicitly skipped.
+- P1-1 public evidence: implemented locally; JUnit, coverage XML/JSON, benchmark
+  JSON, job summaries and always-uploaded artifacts are wired into PR Gate,
+  Python package, CPU quality and optimization workflows.
+- P1-2 benchmark CLI: complete; real flags, seed, hardware, raw samples and
+  units are emitted, with legacy environment fallback retained.
+- P1-3 blocking quality gates: complete; Ruff and Black run over tracked Python
+  files without silenced failures.
+- P2 PR #40 and issue #35: deferred exactly as described above.
+
+Remote CI verification is recorded in the pull request after the final SHA is
+pushed.
