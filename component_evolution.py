@@ -3,6 +3,7 @@
 Existing imports keep working; new code should import from the package
 directly. This shim is scheduled for removal in the next major release.
 """
+
 import warnings
 
 warnings.warn(

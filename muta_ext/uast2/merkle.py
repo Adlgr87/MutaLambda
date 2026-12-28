@@ -75,9 +75,7 @@ def _plan(node_type: type) -> T.Tuple[T.Tuple[str, str], ...]:
     plan = _PLANS.get(node_type)
     if plan is None:
         kinds = child_kinds(node_type)
-        plan = _PLANS[node_type] = tuple(
-            (name, kinds.get(name, "")) for name in node_type._fields
-        )
+        plan = _PLANS[node_type] = tuple((name, kinds.get(name, "")) for name in node_type._fields)
     return plan
 
 

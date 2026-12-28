@@ -269,9 +269,7 @@ class PythonAdapterV2(BaseAdapterV2):
         if op is None:
             return self._visit_unknown(node)
         return self._with_loc(
-            v2.BinaryOp(
-                left=self._visit(node.left), op=op, right=self._visit(node.comparators[0])
-            ),
+            v2.BinaryOp(left=self._visit(node.left), op=op, right=self._visit(node.comparators[0])),
             node,
         )
 
@@ -349,9 +347,7 @@ class PythonAdapterV2(BaseAdapterV2):
 
     def _visit_FunctionDef(self, node: stdlib_ast.FunctionDef) -> v2.Function:
         params = [v2.Identifier(name=arg.arg) for arg in node.args.args]
-        decorators = [
-            self._visit(d) for d in node.decorator_list if isinstance(d, stdlib_ast.Call)
-        ]
+        decorators = [self._visit(d) for d in node.decorator_list if isinstance(d, stdlib_ast.Call)]
         return self._with_loc(
             v2.Function(
                 name=v2.Identifier(name=node.name),
@@ -383,9 +379,7 @@ class PythonAdapterV2(BaseAdapterV2):
 
     def _visit_ClassDef(self, node: stdlib_ast.ClassDef) -> v2.UASTNode:
         if node.decorator_list or node.bases or node.keywords:
-            return self._with_loc(
-                v2.Opaque(original_text=self._unparse(node), lang="python"), node
-            )
+            return self._with_loc(v2.Opaque(original_text=self._unparse(node), lang="python"), node)
         fields: List[v2.UASTNode] = []
         methods: List[v2.UASTNode] = []
         for item in node.body:
@@ -401,9 +395,7 @@ class PythonAdapterV2(BaseAdapterV2):
                         )
             elif isinstance(item, stdlib_ast.FunctionDef):
                 methods.append(self._visit(item))
-        return self._with_loc(
-            v2.StructDef(name=node.name, fields=fields, methods=methods), node
-        )
+        return self._with_loc(v2.StructDef(name=node.name, fields=fields, methods=methods), node)
 
     def _visit_Match(self, node: stdlib_ast.Match) -> v2.UASTNode:
         if sys.version_info < (3, 10):  # pragma: no cover - old interpreters
@@ -417,9 +409,7 @@ class PythonAdapterV2(BaseAdapterV2):
                     body=[self._visit(n) for n in case.body],
                 )
             )
-        return self._with_loc(
-            v2.Match(subject=self._visit(node.subject), arms=arms), node
-        )
+        return self._with_loc(v2.Match(subject=self._visit(node.subject), arms=arms), node)
 
     def _visit_AnnAssign(self, node: stdlib_ast.AnnAssign) -> v2.UASTNode:
         if isinstance(node.target, stdlib_ast.Name) and node.value is not None:
@@ -429,9 +419,7 @@ class PythonAdapterV2(BaseAdapterV2):
         return self._with_loc(v2.Opaque(original_text=self._unparse(node), lang="python"), node)
 
     def _visit_unknown(self, node: stdlib_ast.AST) -> v2.Opaque:
-        return self._with_loc(
-            v2.Opaque(original_text=self._unparse(node), lang="python"), node
-        )
+        return self._with_loc(v2.Opaque(original_text=self._unparse(node), lang="python"), node)
 
 
 # ── Tree-sitter backed languages (legacy adapters reused) ────────────────────

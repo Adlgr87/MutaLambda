@@ -115,9 +115,7 @@ KIND_NODE_DICT = "nodedict"
 
 def _reject_kwargs(node: Any, kw: Dict[str, Any]) -> None:
     """Raise a ``TypeError`` listing unexpected constructor keywords."""
-    raise TypeError(
-        f"Campos inesperados para {type(node).__name__}: {sorted(kw)}"
-    )
+    raise TypeError(f"Campos inesperados para {type(node).__name__}: {sorted(kw)}")
 
 
 def _generate_init(
@@ -199,7 +197,9 @@ class _NodeMeta(type):
             source = _generate_init(name, fields, defaults)
             code = compile(source, f"<uast2:{name}>", "exec")
             local_ns: Dict[str, Any] = {}
-            exec(code, {"_MISSING": MISSING, "_reject_kwargs": _reject_kwargs}, local_ns)  # noqa: S102
+            exec(
+                code, {"_MISSING": MISSING, "_reject_kwargs": _reject_kwargs}, local_ns
+            )  # noqa: S102
             init = local_ns["__init__"]
             init.__qualname__ = f"{name}.__init__"
             init.__doc__ = "Initialise this node (see class docstring for field semantics)."

@@ -73,12 +73,8 @@ class TestRoundtrip:
     def test_locations_are_restored(self):
         document = parse_to_uast(SOURCE)
         restored = loads(dumps(document))
-        pairs = [
-            (node.lineno, node.col_offset)
-            for node in document.walk()
-        ] == [
-            (node.lineno, node.col_offset)
-            for node in restored.walk()
+        pairs = [(node.lineno, node.col_offset) for node in document.walk()] == [
+            (node.lineno, node.col_offset) for node in restored.walk()
         ]
         assert pairs
         assert document.body[0].body[0].lineno == restored.body[0].body[0].lineno

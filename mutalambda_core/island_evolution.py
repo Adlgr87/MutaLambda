@@ -165,9 +165,7 @@ class IslandPool:
                 finally:
                     self._concurrency_sem.release()
 
-            futures = {
-                executor.submit(_bounded_step, island): island.id for island in islands
-            }
+            futures = {executor.submit(_bounded_step, island): island.id for island in islands}
 
             for future in as_completed(futures):
                 island_id = futures[future]

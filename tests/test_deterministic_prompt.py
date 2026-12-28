@@ -95,9 +95,7 @@ def test_flag_disables_sanitization(monkeypatch):
     monkeypatch.setenv("OPENAI_API_KEY", "sk-test-det")
     backend = LLMBackend(backend="openai", model="gpt-4o-mini", timeout_sec=1.0)
     sent: list[str] = []
-    monkeypatch.setattr(
-        backend, "_single_request", lambda p: (sent.append(p), "ok")[1]
-    )
+    monkeypatch.setattr(backend, "_single_request", lambda p: (sent.append(p), "ok")[1])
     prompt = f"job {UUID_A}"
     backend.generate(prompt)
     assert sent[0] == prompt  # untouched
@@ -107,9 +105,7 @@ def test_batch_twin_calls_byte_identical(monkeypatch):
     monkeypatch.setenv("OPENAI_API_KEY", "sk-test-det")
     backend = LLMBackend(backend="openai", model="gpt-4o-mini", timeout_sec=1.0)
     sent: list[str] = []
-    monkeypatch.setattr(
-        backend, "_single_request", lambda p: (sent.append(p), "ok")[1]
-    )
+    monkeypatch.setattr(backend, "_single_request", lambda p: (sent.append(p), "ok")[1])
     prompts = [f"m1 {UUID_A}", f"m2 {TS_ISO}"]
     backend.generate_batch(prompts)
     backend.generate_batch(prompts)

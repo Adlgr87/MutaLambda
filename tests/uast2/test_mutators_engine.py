@@ -279,9 +279,7 @@ class TestMathFidelityContract:
         from muta_ext.uast2.mutators import CommutativeSwapPass
 
         passes = [CommutativeSwapPass(rate=1.0, seed=5)]
-        result = mutate(
-            self.SOURCE, passes=passes, verify=True, original_source=self.SOURCE
-        )
+        result = mutate(self.SOURCE, passes=passes, verify=True, original_source=self.SOURCE)
         assert result.ok, [diag.message for diag in result.errors]
 
     def test_pipeline_reports_math_mismatch_before_other_gates(self):

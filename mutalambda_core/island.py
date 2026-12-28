@@ -15,7 +15,12 @@ import random
 import time
 from typing import Any, Callable, Dict, List, Optional
 
-from mutalambda_core.evolution_engine import ASTMutator, CoreEvolutionEngine, ast_crossover, component_evolve
+from mutalambda_core.evolution_engine import (
+    ASTMutator,
+    CoreEvolutionEngine,
+    ast_crossover,
+    component_evolve,
+)
 from mutalambda_core.code_hash import cached_parse
 from mutalambda_core.models import EvalResult, Individual, IslandConfig
 from sandbox import SandboxEvaluator
@@ -29,6 +34,7 @@ from workflow_protocol import (
     make_stage_result,
     security_findings,
 )
+
 try:
     from muta_ext.scientific.validation import run_scientific_validation_stage
 except Exception:  # pragma: no cover - graceful degradation
@@ -38,17 +44,18 @@ except Exception:  # pragma: no cover - graceful degradation
 logger = logging.getLogger("MutaLambda")
 
 
-
-
 # Protocol for optional migration_bus components (prevents getattr typos)
 from typing import Protocol
 
+
 class MigrationBusProtocol(Protocol):
     """Protocol for optional migration bus components."""
+
     def register_island(self, island_id: int, island: Any) -> None: ...
     def migrate(self, island_id: int, migrants: List[Any]) -> None: ...
     def operator_bandit(self) -> Any: ...
     def metrics(self) -> Any: ...
+
 
 class Island:
     """Unidad de evolución independiente."""
@@ -119,16 +126,10 @@ class Island:
         self._workflow_require_score_improvement = bool(
             getattr(config, "workflow_require_score_improvement", False)
         )
-        self._workflow_enforce_security = bool(
-            getattr(config, "workflow_enforce_security", True)
-        )
+        self._workflow_enforce_security = bool(getattr(config, "workflow_enforce_security", True))
         self._api_policy = str(getattr(config, "target_api_policy", "strict") or "strict")
-        self._enforce_api_fingerprint = bool(
-            getattr(config, "enforce_api_fingerprint", False)
-        )
-        self._enforce_differential = bool(
-            getattr(config, "enforce_differential", False)
-        )
+        self._enforce_api_fingerprint = bool(getattr(config, "enforce_api_fingerprint", False))
+        self._enforce_differential = bool(getattr(config, "enforce_differential", False))
         self._scientific_config = getattr(config, "scientific_config", {}) or {}
         seeds = getattr(config, "seed_codes", None) or []
         if seeds and not self._baseline_code:
@@ -136,9 +137,7 @@ class Island:
 
     def seed_population(self, codes: List[str]) -> None:
         """Inicializa la población con semillas de código."""
-        self.population = [
-            Individual(code=c) for c in codes[: self.config.population_size]
-        ]
+        self.population = [Individual(code=c) for c in codes[: self.config.population_size]]
         if codes and not self._baseline_code:
             self._baseline_code = codes[0]
 
@@ -220,9 +219,11 @@ class Island:
         return engine.apply(self.population, self.evaluator, self.generation)
 
     def _record_lineage(self) -> None:
-        if (self.migration_bus is None
-                or getattr(self.migration_bus, "lineage_graph", None) is None
-                or self.generation <= 0):
+        if (
+            self.migration_bus is None
+            or getattr(self.migration_bus, "lineage_graph", None) is None
+            or self.generation <= 0
+        ):
             return
         lineage = self.migration_bus.lineage_graph
         pop_by_id = {p.id: p for p in self.population}
@@ -236,14 +237,16 @@ class Island:
                         parents.append(pop_by_id[pid])
                     elif pid in getattr(lineage, "nodes", {}):
                         node = lineage.nodes[pid]
-                        parents.append(
-                            Individual(id=pid, code=node.code or "", score=node.score)
-                        )
+                        parents.append(Individual(id=pid, code=node.code or "", score=node.score))
                     else:
                         parents.append(Individual(id=pid, code=""))
                 reason = getattr(ind, "creation_reason", "mutation")
                 lineage.record(
-                    ind, parents, self.generation, self.id, reason=reason,
+                    ind,
+                    parents,
+                    self.generation,
+                    self.id,
+                    reason=reason,
                 )
             except Exception as exc:
                 logger.warning("Failed to record lineage for %s: %s", ind.id, exc)
@@ -257,7 +260,9 @@ class Island:
             self.local_best = copy.deepcopy(top)
             logger.info(
                 "Island %d — gen %d — nuevo mejor local: score=%.4f",
-                self.id, self.generation, top.score,
+                self.id,
+                self.generation,
+                top.score,
             )
 
     def _score_advanced(self) -> None:
@@ -268,10 +273,12 @@ class Island:
     def _select_elites(self, results: List[Any]):
         try:
             from mutalambda_engines.nsga2 import nsga2_select, nsga2_tournament_select
+
             elites = nsga2_select(self.population, self.config.top_k)
             use_nsga2 = True
         except ImportError:
             import heapq
+
             elites = heapq.nlargest(self.config.top_k, self.population, key=lambda x: x.score)
             use_nsga2 = False
         error_map: Dict[str, str] = {}
@@ -280,7 +287,9 @@ class Island:
                 error_map[ind.id] = "\n".join(res.stderr.splitlines()[:3])
         return elites, use_nsga2, error_map
 
-    def _generate_children(self, elites: List[Individual], error_map: Dict[str, str], use_nsga2: bool) -> List[Individual]:
+    def _generate_children(
+        self, elites: List[Individual], error_map: Dict[str, str], use_nsga2: bool
+    ) -> List[Individual]:
         new_pop: List[Individual] = list(elites)
         while len(new_pop) < self.config.population_size:
             parent = self._pick_parent(elites, use_nsga2)
@@ -291,11 +300,14 @@ class Island:
     def _pick_parent(self, elites: List[Individual], use_nsga2: bool) -> Individual:
         if use_nsga2 and len(elites) >= 2 and self.rng.random() < 0.7:
             from mutalambda_engines.nsga2 import nsga2_tournament_select
+
             parents = nsga2_tournament_select(elites, 1, rng=self.rng)
             return parents[0] if parents else self.rng.choice(elites)
         return self.rng.choice(elites)
 
-    def _reproduce(self, parent: Individual, elites: List[Individual], error_map: Dict[str, str]) -> Individual:
+    def _reproduce(
+        self, parent: Individual, elites: List[Individual], error_map: Dict[str, str]
+    ) -> Individual:
         child_parents: List[Individual] = [parent]
         strategy = self._select_operator_strategy(parent, elites)
         if strategy == "redesign":
@@ -330,9 +342,7 @@ class Island:
             setattr(child, "parent_score", float(parent.score))
         return child
 
-    def _select_operator_strategy(
-        self, parent: Individual, elites: List[Individual]
-    ) -> str:
+    def _select_operator_strategy(self, parent: Individual, elites: List[Individual]) -> str:
         """Choose redesign/crossover/mutation/ast via bandit or legacy heuristic."""
         bandit = getattr(self.migration_bus, "operator_bandit", None)
         if bandit is not None:
@@ -376,6 +386,7 @@ class Island:
         cost_aware = False
         try:
             from optimization_flags import get_optimization_flags
+
             cost_aware = bool(get_optimization_flags().enabled("headroom.bandit.enabled"))
         except Exception:
             cost_aware = False
@@ -441,8 +452,7 @@ class Island:
 
         prompt = (
             "Improve this Python function for correctness and efficiency. "
-            "Return only valid Python code, no explanations:\n\n"
-            + code
+            "Return only valid Python code, no explanations:\n\n" + code
         )
         result = self.llm_fn(prompt)
 
@@ -541,16 +551,17 @@ class Island:
     ) -> Individual:
         if not self._workflow_enabled:
             child = Individual(code=mutated_code, tier="laboratory", record_lineage=True)
-            if self.migration_bus is not None and getattr(self.migration_bus, "lineage_graph", None) is not None:
+            if (
+                self.migration_bus is not None
+                and getattr(self.migration_bus, "lineage_graph", None) is not None
+            ):
                 child.parent_ids = [p.id for p in child_parents]
             child.creation_reason = strategy
             return child
 
         trace = ProtocolTrace(
             run_id=self._protocol_run_id,
-            subject_id=(
-                f"island-{self.id}-gen-{self.generation}-candidate-{candidate_index}"
-            ),
+            subject_id=(f"island-{self.id}-gen-{self.generation}-candidate-{candidate_index}"),
             metadata={
                 "island_id": self.id,
                 "generation": self.generation,
@@ -600,7 +611,10 @@ class Island:
                     and result.fitness.correctness >= self._workflow_correctness_threshold
                 )
                 child.creation_reason = attempt_strategy
-                if self.migration_bus is not None and getattr(self.migration_bus, "lineage_graph", None) is not None:
+                if (
+                    self.migration_bus is not None
+                    and getattr(self.migration_bus, "lineage_graph", None) is not None
+                ):
                     child.parent_ids = [p.id for p in child_parents]
                 child.workflow_trace = trace.to_dict()
                 self._emit_protocol_trace(trace)
@@ -623,7 +637,10 @@ class Island:
         child.fitness = copy.deepcopy(parent.fitness)
         child.passed = parent.passed
         child.creation_reason = f"{strategy}_rejected"
-        if self.migration_bus is not None and getattr(self.migration_bus, "lineage_graph", None) is not None:
+        if (
+            self.migration_bus is not None
+            and getattr(self.migration_bus, "lineage_graph", None) is not None
+        ):
             child.parent_ids = [p.id for p in child_parents]
         child.workflow_trace = trace.to_dict()
         return child
@@ -825,7 +842,8 @@ class Island:
         context["scientific_config"] = self._scientific_config
         if run_scientific_validation_stage is None:
             return make_stage_result(
-                "scientific_validation", PASS,
+                "scientific_validation",
+                PASS,
                 "scientific validation unavailable",
                 metadata={"scientific_score": 1.0, "available": False},
             )

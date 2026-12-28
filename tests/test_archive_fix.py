@@ -1,4 +1,5 @@
 """Tests for archive.py fixes (Issue #1, #7)."""
+
 import pytest
 import numpy as np
 
@@ -7,6 +8,7 @@ import numpy as np
 try:
     import faiss  # noqa: F401
     import sentence_transformers  # noqa: F401
+
     HAS_DEPS = True
 except ImportError:
     HAS_DEPS = False
@@ -15,6 +17,7 @@ if HAS_DEPS:
     from mutalambda_engines.archive import SolutionArchive
 else:
     SolutionArchive = None
+
 
 @pytest.mark.skipif(not HAS_DEPS, reason="faiss-cpu and sentence-transformers not installed")
 def test_archive_faiss_sync_after_dedupe():
@@ -26,6 +29,7 @@ def test_archive_faiss_sync_after_dedupe():
     results = archive.nearest("def f(): return 1", k=1)
     assert len(results) > 0
     assert results[0].metrics["score"] == 0.8
+
 
 @pytest.mark.skipif(not HAS_DEPS, reason="faiss-cpu and sentence-transformers not installed")
 def test_archive_api_consistency():

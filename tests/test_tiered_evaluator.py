@@ -30,7 +30,7 @@ from mutalambda_engines.tiered_evaluator import (  # noqa: E402
     tiering_active,
 )
 
-BASELINE = '''
+BASELINE = """
 def half(n):
     return n // 2
 
@@ -43,7 +43,7 @@ def solution(data, k=32):
 
 def trivial(x):
     return x + 1
-'''
+"""
 
 VARIANT = BASELINE.replace(
     "    for i in range(0, len(data), k):\n        out.append(sum(data[i:i + k]))",
@@ -195,7 +195,9 @@ def test_ladder_zero_false_positives() -> None:
     correct = [BASELINE, VARIANT, BASELINE.replace("return x + 1", "return 1 + x")]
     results = te.evaluate_batch(correct)
     for tr in results:
-        assert tr.passed is True, f"false positive at tier {tr.tier}: {tr.n1.reason if tr.n1 else ''}"
+        assert (
+            tr.passed is True
+        ), f"false positive at tier {tr.tier}: {tr.n1.reason if tr.n1 else ''}"
 
 
 def test_ladder_rejects_broken_at_n1() -> None:
@@ -248,8 +250,17 @@ def test_ladder_stats_recorded() -> None:
     te = TieredEvaluator(BASELINE, TESTS, sandbox_top_pct=20.0)
     te.evaluate_batch([BASELINE, VARIANT, BROKEN_API])
     s = te.stats()
-    for key in ("total", "n1_rejected", "n2_final", "n3_count", "n3_pct",
-                "n1_mean_ms", "n2_mean_ms", "subset_size", "total_ms"):
+    for key in (
+        "total",
+        "n1_rejected",
+        "n2_final",
+        "n3_count",
+        "n3_pct",
+        "n1_mean_ms",
+        "n2_mean_ms",
+        "subset_size",
+        "total_ms",
+    ):
         assert key in s
     assert s["n1_rejected"] == 1
     assert s["n1_mean_ms"] < 1.5

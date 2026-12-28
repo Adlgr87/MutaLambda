@@ -51,16 +51,14 @@ def test_repo_config_file_is_picked_up():
 def test_explicit_yaml_file_loading(tmp_path: Path):
     p = tmp_path / "opt.yaml"
     p.write_text(
-        textwrap.dedent(
-            """
+        textwrap.dedent("""
             optimization:
               cost_ledger:
                 enabled: false
                 gpu_hour_usd: 1.25
               economic_gate:
                 enabled: true
-            """
-        ),
+            """),
         encoding="utf-8",
     )
     flags = load_optimization_config(path=p)

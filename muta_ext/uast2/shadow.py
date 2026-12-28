@@ -74,7 +74,7 @@ class ShadowResult:
             "v2_digest": self.v2_digest,
             "legacy_nodes": self.legacy_nodes,
             "v2_nodes": self.v2_nodes,
-            "differences": self.differences[: _MAX_DETAILS],
+            "differences": self.differences[:_MAX_DETAILS],
             "duration_ns": self.duration_ns,
             "error": self.error,
         }
@@ -214,14 +214,10 @@ def _compare_nodes(
             _compare_nodes(left_value, right_value, child_path, mode, differences, max_details)
         elif isinstance(left_value, (list, tuple)):
             if not isinstance(right_value, (list, tuple)):
-                differences.append(
-                    f"{child_path}: expected list, got {type(right_value).__name__}"
-                )
+                differences.append(f"{child_path}: expected list, got {type(right_value).__name__}")
                 continue
             if len(left_value) != len(right_value):
-                differences.append(
-                    f"{child_path}: length {len(left_value)} != {len(right_value)}"
-                )
+                differences.append(f"{child_path}: length {len(left_value)} != {len(right_value)}")
                 continue
             for index, (left_item, right_item) in enumerate(zip(left_value, right_value)):
                 if hasattr(left_item, "__dataclass_fields__") or isinstance(left_item, UASTNode):
@@ -237,9 +233,7 @@ def _compare_nodes(
                     differences.append(f"{child_path}[{index}]: {left_item!r} != {right_item!r}")
         elif isinstance(left_value, dict):
             if not isinstance(right_value, dict):
-                differences.append(
-                    f"{child_path}: expected dict, got {type(right_value).__name__}"
-                )
+                differences.append(f"{child_path}: expected dict, got {type(right_value).__name__}")
                 continue
             for key, left_item in left_value.items():
                 right_item = right_value.get(key)
@@ -253,9 +247,7 @@ def _compare_nodes(
                         max_details,
                     )
                 elif left_item != right_item:
-                    differences.append(
-                        f"{child_path}[{key!r}]: {left_item!r} != {right_item!r}"
-                    )
+                    differences.append(f"{child_path}[{key!r}]: {left_item!r} != {right_item!r}")
         elif left_value != right_value:
             differences.append(f"{child_path}: {left_value!r} != {right_value!r}")
         if len(differences) >= max_details:
@@ -316,9 +308,7 @@ def shadow_parse(
             "; ".join(result.differences[:3]) or "unknown",
         )
         if raise_on_error:
-            raise AssertionError(
-                f"UAST shadow mismatch for {language}: {result.differences}"
-            )
+            raise AssertionError(f"UAST shadow mismatch for {language}: {result.differences}")
     return result
 
 

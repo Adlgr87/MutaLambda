@@ -74,7 +74,9 @@ class CompressedTrace:
 class TraceCompressor:
     """Stateless compressor facade (cached lazily on first use)."""
 
-    def __init__(self, min_chars: int = MIN_CHARS_DEFAULT, tail_lines: int = TAIL_LINES_DEFAULT) -> None:
+    def __init__(
+        self, min_chars: int = MIN_CHARS_DEFAULT, tail_lines: int = TAIL_LINES_DEFAULT
+    ) -> None:
         self.min_chars = int(min_chars)
         self.tail_lines = int(tail_lines)
         self._hr_log = None
@@ -105,15 +107,21 @@ class TraceCompressor:
         original_lines = text.count("\n") + (1 if text and not text.endswith("\n") else 0)
         threshold = self.min_chars if min_chars is None else int(min_chars)
         if original_chars < threshold:
-            return CompressedTrace(text, "passthrough", original_chars, original_chars, original_lines, original_lines)
+            return CompressedTrace(
+                text, "passthrough", original_chars, original_chars, original_lines, original_lines
+            )
         try:
             out = self._compress_inner(text, original_chars, original_lines)
         except Exception:
             # Compression must never break the prompt path.
-            out = CompressedTrace(text, "passthrough", original_chars, original_chars, original_lines, original_lines)
+            out = CompressedTrace(
+                text, "passthrough", original_chars, original_chars, original_lines, original_lines
+            )
         return out
 
-    def _compress_inner(self, text: str, original_chars: int, original_lines: int) -> CompressedTrace:
+    def _compress_inner(
+        self, text: str, original_chars: int, original_lines: int
+    ) -> CompressedTrace:
         self._headroom()
         stripped = text.strip()
 
@@ -152,7 +160,9 @@ class TraceCompressor:
                         getattr(result, "compressed_line_count", 0),
                         meta={
                             "stats": dict(getattr(result, "stats", {}) or {}),
-                            "ratio": round(float(getattr(result, "compression_ratio", 0.0) or 0.0), 4),
+                            "ratio": round(
+                                float(getattr(result, "compression_ratio", 0.0) or 0.0), 4
+                            ),
                         },
                     )
             except Exception:
@@ -161,9 +171,11 @@ class TraceCompressor:
         # 3) Deterministic built-in fallback (no dependency required).
         return self._builtin_compress(text, original_chars, original_lines)
 
-    def _builtin_compress(self, text: str, original_chars: int, original_lines: int) -> CompressedTrace:
+    def _builtin_compress(
+        self, text: str, original_chars: int, original_lines: int
+    ) -> CompressedTrace:
         lines = text.splitlines()
-        tail = lines[-self.tail_lines:]
+        tail = lines[-self.tail_lines :]
         kept: list[str] = []
         dropped = 0
         for line in lines:
@@ -184,7 +196,9 @@ class TraceCompressor:
         compressed = "\n".join(out_lines)
         if len(compressed) >= original_chars:
             # Not worth it — keep the original.
-            return CompressedTrace(text, "passthrough", original_chars, original_chars, original_lines, original_lines)
+            return CompressedTrace(
+                text, "passthrough", original_chars, original_chars, original_lines, original_lines
+            )
         return CompressedTrace(
             compressed,
             "builtin",

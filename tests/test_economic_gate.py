@@ -42,9 +42,9 @@ def test_hv3_exact_cases() -> None:
     assert abs(_hv3([(1, 1, 1)], (0, 0, 0)) - 1.0) < 1e-12
     assert abs(_hv3([(2, 1, 1), (1, 2, 1)], (0, 0, 0)) - 3.0) < 1e-12
     # inclusion-exclusion by hand: 3×0.5 − 3×0.125 + 0.125
-    assert abs(_hv3([(2, .5, .5), (.5, 2, .5), (.5, .5, 2)], (0, 0, 0)) - 1.25) < 1e-12
+    assert abs(_hv3([(2, 0.5, 0.5), (0.5, 2, 0.5), (0.5, 0.5, 2)], (0, 0, 0)) - 1.25) < 1e-12
     # dominated points must not change the volume
-    assert abs(_hv3([(1, 1, 1), (.5, 1, 1), (1, .5, 1), (1, 1, .5)], (0, 0, 0)) - 1.0) < 1e-12
+    assert abs(_hv3([(1, 1, 1), (0.5, 1, 1), (1, 0.5, 1), (1, 1, 0.5)], (0, 0, 0)) - 1.0) < 1e-12
     assert _hv3([], (0, 0, 0)) == 0.0
 
 
@@ -62,7 +62,7 @@ def test_hv3_matches_grid_integration() -> None:
             for k in range(n):
                 x, y, z = (i + 0.5) * dx, (j + 0.5) * dx, (k + 0.5) * dx
                 if any(p[0] >= x and p[1] >= y and p[2] >= z for p in pts):
-                    vol += dx ** 3
+                    vol += dx**3
     assert abs(exact - vol) / vol < 0.03
 
 

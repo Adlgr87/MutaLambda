@@ -97,8 +97,14 @@ class FitnessVector:
         # FIX (F18): NaN-proof dominance comparison. If either vector has a
         # NaN in a dominance objective, treat it as worst-case (does not
         # dominate anything) to prevent NaN poisoning the Pareto front.
-        for val in (self.correctness, self.latency_p50, self.memory_peak_mb,
-                     other.correctness, other.latency_p50, other.memory_peak_mb):
+        for val in (
+            self.correctness,
+            self.latency_p50,
+            self.memory_peak_mb,
+            other.correctness,
+            other.latency_p50,
+            other.memory_peak_mb,
+        ):
             if math.isnan(val) or math.isinf(val):
                 return False
 

@@ -278,15 +278,23 @@ def _dump_value(
     if isinstance(value, UASTNode):
         return dump(value, annotate_fields, include_attributes, indent, level + 1)
     if isinstance(value, list):
-        return "[" + ", ".join(
-            _dump_value(item, annotate_fields, include_attributes, indent, level + 1)
-            for item in value
-        ) + "]"
+        return (
+            "["
+            + ", ".join(
+                _dump_value(item, annotate_fields, include_attributes, indent, level + 1)
+                for item in value
+            )
+            + "]"
+        )
     if isinstance(value, dict):
-        return "{" + ", ".join(
-            f"{key!r}: {_dump_value(item, annotate_fields, include_attributes, indent, level + 1)}"
-            for key, item in value.items()
-        ) + "}"
+        return (
+            "{"
+            + ", ".join(
+                f"{key!r}: {_dump_value(item, annotate_fields, include_attributes, indent, level + 1)}"
+                for key, item in value.items()
+            )
+            + "}"
+        )
     return repr(value)
 
 

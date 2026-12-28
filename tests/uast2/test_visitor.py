@@ -136,7 +136,9 @@ class TestNodeTransformer:
 
 class TestDump:
     def test_dump_looks_like_ast_dump(self):
-        text = dump(v2.BinaryOp(left=v2.LiteralNode(value=1), op="+", right=v2.LiteralNode(value=2)))
+        text = dump(
+            v2.BinaryOp(left=v2.LiteralNode(value=1), op="+", right=v2.LiteralNode(value=2))
+        )
         assert text == (
             "BinaryOp(left=LiteralNode(value=1, type_hint=None), op='+', "
             "right=LiteralNode(value=2, type_hint=None))"

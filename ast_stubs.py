@@ -39,7 +39,7 @@ RETRIEVE_CALL_RE = re.compile(
 
 RETRIEVE_PROTOCOL_NOTE = (
     "STUB PROTOCOL: large function bodies below are abbreviated with "
-    'headroom_retrieve markers. If you need the full body of a stubbed '
+    "headroom_retrieve markers. If you need the full body of a stubbed "
     'function, reply with EXACTLY one line: headroom_retrieve("<stub_id>") '
     "(you may repeat the line for several ids). The system will answer with "
     "the full body; then continue and produce your final answer. Do not "
@@ -150,7 +150,10 @@ def stubify(
             if not (o.lineno >= node_a and (o.end_lineno or 0) <= (end_a or 0) and o is not node)
         ]
         # Skip if this node is inside an already selected outer node.
-        if any(o is not node and o.lineno <= node_a and (o.end_lineno or 0) >= (end_a or 0) for (o, _) in selected):
+        if any(
+            o is not node and o.lineno <= node_a and (o.end_lineno or 0) >= (end_a or 0)
+            for (o, _) in selected
+        ):
             continue
         selected.append((node, name))
 
@@ -192,7 +195,7 @@ def render_retrievals(store: StubStore, stub_ids: List[str]) -> str:
         body = store.retrieve(sid)
         if body is None:
             continue
-        parts.append(f'=== FULL BODY for {sid} ===\n{body.rstrip()}\n=== END {sid} ===')
+        parts.append(f"=== FULL BODY for {sid} ===\n{body.rstrip()}\n=== END {sid} ===")
     if not parts:
         return ""
     return (

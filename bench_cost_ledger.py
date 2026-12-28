@@ -105,13 +105,19 @@ def main(argv: list[str] | None = None) -> int:
     _set_levers(cost_ledger=True, fitness_cache=True, deterministic=True)
     after = _run("after", uast, args.generations, args.population)
 
-    report = {"workload": {"generations": args.generations, "population": args.population}, "before": before, "after": after}
+    report = {
+        "workload": {"generations": args.generations, "population": args.population},
+        "before": before,
+        "after": after,
+    }
     hit_rate = (after["fitness_cache"] or {}).get("hit_rate")
     speedup = before["wall_sec"] / after["wall_sec"] if after["wall_sec"] else 0.0
     report["delta"] = {
-        "wall_time_reduction_pct": round((1.0 - after["wall_sec"] / before["wall_sec"]) * 100.0, 2)
-        if before["wall_sec"]
-        else 0.0,
+        "wall_time_reduction_pct": (
+            round((1.0 - after["wall_sec"] / before["wall_sec"]) * 100.0, 2)
+            if before["wall_sec"]
+            else 0.0
+        ),
         "speedup_x": round(speedup, 3),
         "cache_hit_rate": hit_rate,
         "cache_hit_gate_passed": bool(hit_rate is not None and hit_rate >= 0.20),

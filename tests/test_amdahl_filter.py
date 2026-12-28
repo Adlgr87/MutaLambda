@@ -19,7 +19,7 @@ from mutalambda_core.evolution_engine import CoreEvolutionEngine  # noqa: E402
 from hotspot_profiler import AmdahlHeadroomFilter  # noqa: E402
 from optimization_flags import reset_optimization_flags  # noqa: E402
 
-TARGET = '''
+TARGET = """
 def hot(n=100000):
     total = 0
     for i in range(n):
@@ -40,7 +40,7 @@ def solution(n=2000):
     a = hot(n)
     b = warm(n // 10)
     return a + b + tiny(1)
-'''
+"""
 
 
 def _filter(**kw) -> AmdahlHeadroomFilter:
@@ -132,9 +132,7 @@ def test_select_code_regions_flag_on_excludes_tiny(monkeypatch) -> None:
         # No region may live inside `tiny`'s span (excluded, ~0% CPU).
         tiny_start = TARGET.splitlines().index("def tiny(x):") + 1
         for r in regions:
-            assert not (r.start_line == tiny_start), (
-                f"region inside excluded function leaked: {r}"
-            )
+            assert not (r.start_line == tiny_start), f"region inside excluded function leaked: {r}"
         # The hot path is still offered.
         assert any(r.name in ("hot", "solution", "warm") for r in regions)
     finally:

@@ -134,9 +134,7 @@ class PythonEmitter:
                 lines.extend(self._emit_node(n, indent + 1))
             for clause in node.except_clauses:
                 if clause.exception_type:
-                    exc_type = self._join_expr(
-                        self._emit_node(clause.exception_type, indent)
-                    )
+                    exc_type = self._join_expr(self._emit_node(clause.exception_type, indent))
                     if clause.binding:
                         lines.append(f"{indent_str}except {exc_type} as {clause.binding}:")
                     else:

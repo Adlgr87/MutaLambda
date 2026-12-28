@@ -197,7 +197,10 @@ class Arena:
         return self.get(node_id)
 
     def __contains__(self, node: object) -> bool:
-        return isinstance(node, UASTNode) and self.get(node._id if node._id is not None else -1) is node
+        return (
+            isinstance(node, UASTNode)
+            and self.get(node._id if node._id is not None else -1) is node
+        )
 
     def __repr__(self) -> str:  # pragma: no cover - debug helper
         return (

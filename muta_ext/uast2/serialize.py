@@ -131,14 +131,25 @@ def _encode_value(value: Any, kind: Optional[str], ids: Dict[int, int]) -> Any:
         if isinstance(value, UASTNode):  # e.g. Assign.target with a single node
             return ids[id(value)]
         if isinstance(value, (list, tuple)):
-            return [ids[id(item)] if isinstance(item, UASTNode) else {_VALUE_WRAPPER: _encode_plain(item)} for item in value]
+            return [
+                (
+                    ids[id(item)]
+                    if isinstance(item, UASTNode)
+                    else {_VALUE_WRAPPER: _encode_plain(item)}
+                )
+                for item in value
+            ]
         return {_VALUE_WRAPPER: _encode_plain(value)}
     if kind == KIND_NODE_DICT:
         if value is None:
             return None
         if isinstance(value, dict):
             return {
-                key: ids[id(item)] if isinstance(item, UASTNode) else {_VALUE_WRAPPER: _encode_plain(item)}
+                key: (
+                    ids[id(item)]
+                    if isinstance(item, UASTNode)
+                    else {_VALUE_WRAPPER: _encode_plain(item)}
+                )
                 for key, item in value.items()
             }
         return {_VALUE_WRAPPER: _encode_plain(value)}

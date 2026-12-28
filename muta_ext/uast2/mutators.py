@@ -91,13 +91,18 @@ class ConstantFoldingPass(MutationPass):
             def visit_UnaryOp(self, node: UnaryOp) -> UASTNode:
                 self.generic_visit(node)
                 operand = node.operand
-                if node.op == "-" and isinstance(operand, LiteralNode) and isinstance(
-                    operand.value, (int, float)
-                ) and not isinstance(operand.value, bool):
+                if (
+                    node.op == "-"
+                    and isinstance(operand, LiteralNode)
+                    and isinstance(operand.value, (int, float))
+                    and not isinstance(operand.value, bool)
+                ):
                     self.record()
                     return LiteralNode(value=-operand.value, type_hint=operand.type_hint)
-                if node.op == "not" and isinstance(operand, LiteralNode) and isinstance(
-                    operand.value, bool
+                if (
+                    node.op == "not"
+                    and isinstance(operand, LiteralNode)
+                    and isinstance(operand.value, bool)
                 ):
                     self.record()
                     return LiteralNode(value=not operand.value, type_hint="bool")

@@ -124,9 +124,7 @@ class Pass(ABC):
         """Apply the transformation *in place* (verifiers have a no-op body)."""
         raise NotImplementedError
 
-    def verify(
-        self, root: CoreUAST, scope: Optional[Sequence[Any]] = None
-    ) -> List[Diagnostic]:
+    def verify(self, root: CoreUAST, scope: Optional[Sequence[Any]] = None) -> List[Diagnostic]:
         """Return diagnostics for *root*; must not mutate anything.
 
         ``scope`` limits the check to the subtrees a nanopass may have touched
@@ -159,9 +157,7 @@ class MutationPass(Pass):
         super().__init__()
         self._verify_with = verify_with
 
-    def verify(
-        self, root: CoreUAST, scope: Optional[Sequence[Any]] = None
-    ) -> List[Diagnostic]:
+    def verify(self, root: CoreUAST, scope: Optional[Sequence[Any]] = None) -> List[Diagnostic]:
         if self._verify_with is None:
             return []
         try:
@@ -267,7 +263,6 @@ class Pipeline:
         self._guards_explicit = True
         self._guards = list(guards)
         return self
-
 
     def add(self, pass_: Pass, index: Optional[int] = None) -> "Pipeline":
         """Append (or insert) a pass and return ``self`` for chaining."""
@@ -413,7 +408,9 @@ class Pipeline:
                 collected.append(
                     diag
                     if diag.pass_name
-                    else Diagnostic(diag.severity, diag.message, pass_name=pass_.name, node=diag.node)
+                    else Diagnostic(
+                        diag.severity, diag.message, pass_name=pass_.name, node=diag.node
+                    )
                 )
         return collected
 
@@ -451,7 +448,6 @@ class Pipeline:
             seen.add(identity)
             scopes.append(node)
         return scopes
-
 
     def _finish(self, result: PipelineResult, started: float) -> None:
         result.duration_sec = time.perf_counter() - started

@@ -314,10 +314,7 @@ class CoreEvolutionEngine:
         # Mutating them cannot move end-to-end runtime → pure token spend.
         spans = self._amdahl_excluded_spans(code)
         if spans:
-            regions = [
-                r for r in regions
-                if not any(ls <= r.start_line <= le for ls, le in spans)
-            ]
+            regions = [r for r in regions if not any(ls <= r.start_line <= le for ls, le in spans)]
 
         regions.sort(
             key=lambda r: (r.complexity_score, r.end_line - r.start_line),
@@ -336,15 +333,18 @@ class CoreEvolutionEngine:
         """
         try:
             from optimization_flags import get_optimization_flags
+
             flags = get_optimization_flags()
             if not flags.enabled("profiling_filter.enabled"):
                 return []
             from mutalambda_core.code_hash import stable_code_hash
+
             key = stable_code_hash(code)
             cached = cls._AMDHAL_SPANS_CACHE.get(key)
             if cached is not None:
                 return list(cached)
             from hotspot_profiler import AmdahlHeadroomFilter
+
             f = AmdahlHeadroomFilter(
                 min_cpu_pct=float(flags.get("profiling_filter.min_cpu_pct", 0.5)),
                 profile_seconds=float(flags.get("profiling_filter.profile_seconds", 10.0)),

@@ -66,22 +66,45 @@ def cli(ctx):
 @click.option(
     "--allow-untested", is_flag=True, help="Permitir corridas sin tests (solo desarrollo)"
 )
-@click.option("--scientific", is_flag=True, help="Activar Scientific Validation Layer (SVL) + operadores de dominio")
-@click.option("--hotpath", is_flag=True, help="Activar hot-path profiling y mutación inter-procedural")
-@click.option("--scientific-strength", type=float, default=0.3, help="Prob. relativa de operadores de dominio (0.0-1.0)")
+@click.option(
+    "--scientific",
+    is_flag=True,
+    help="Activar Scientific Validation Layer (SVL) + operadores de dominio",
+)
+@click.option(
+    "--hotpath", is_flag=True, help="Activar hot-path profiling y mutación inter-procedural"
+)
+@click.option(
+    "--scientific-strength",
+    type=float,
+    default=0.3,
+    help="Prob. relativa de operadores de dominio (0.0-1.0)",
+)
 @click.option(
     "--uast-engine",
     type=click.Choice(["legacy", "v2"]),
     default=None,
     help="Motor UAST: legacy (por defecto) o v2 (mutable/arena)",
 )
-@click.option("--uast-shadow", is_flag=True, default=None, help="Parsear con ambos motores y comparar")
-@click.option("--uast-verify", is_flag=True, default=None, help="Verificar el IR tras cada nanopaso")
+@click.option(
+    "--uast-shadow", is_flag=True, default=None, help="Parsear con ambos motores y comparar"
+)
+@click.option(
+    "--uast-verify", is_flag=True, default=None, help="Verificar el IR tras cada nanopaso"
+)
 @click.option("--uast-arena", is_flag=True, default=None, help="Asignar slab arena a los nodos v2")
 @click.option(
-    "--uast-extended", is_flag=True, default=None, help="Dialecto extendido v2 (comparaciones reales)"
+    "--uast-extended",
+    is_flag=True,
+    default=None,
+    help="Dialecto extendido v2 (comparaciones reales)",
 )
-@click.option("--uast-strict", is_flag=True, default=None, help="Pipeline UAST v2 estricto (falla ante IR inválido)")
+@click.option(
+    "--uast-strict",
+    is_flag=True,
+    default=None,
+    help="Pipeline UAST v2 estricto (falla ante IR inválido)",
+)
 @click.pass_context
 def run(
     ctx,
@@ -440,7 +463,13 @@ def uast2_parse(path, language, extended, json_output):
 @click.option("--extended", is_flag=True, help="Usa el dialecto extendido")
 @click.option("--strict", is_flag=True, help="Aborta si el IR queda inválido (no hace rollback)")
 @click.option("--no-verify", is_flag=True, help="Desactiva los verificadores (solo desarrollo)")
-@click.option("--output", "-o", type=click.Path(dir_okay=False), default=None, help="Escribir el código mutado")
+@click.option(
+    "--output",
+    "-o",
+    type=click.Path(dir_okay=False),
+    default=None,
+    help="Escribir el código mutado",
+)
 @click.option("--json-output", "--json", "json_output", is_flag=True, help="Salida JSON")
 def uast2_mutate(path, language, seed, extended, strict, no_verify, output, json_output):
     """🧬 Aplicar los nanopasses v2 in-situ y emitir el código mutado."""
@@ -798,9 +827,11 @@ def _run_with_preset(ctx, preset_name, file_arg):
     cm = ConfigManager()
     # Use importlib.resources for package-relative path (works when installed via pip)
     import importlib.resources as pkg_resources
+
     try:
         # When installed as package
         import cli as _cli_pkg
+
         with pkg_resources.path(_cli_pkg, "presets") as _presets_dir:
             preset_path = _presets_dir / f"{preset_name}.yaml"
     except (ImportError, FileNotFoundError):
@@ -889,13 +920,15 @@ def recommend(ctx, file, apply, output):
     # read actual preset file for accurate key values
     # Use importlib.resources for package-relative path
     import importlib.resources as pkg_resources
+
     try:
         import cli as _cli_pkg
+
         with pkg_resources.path(_cli_pkg, "presets") as _presets_dir:
             preset_path = _presets_dir / f"{preset}.yaml"
     except (ImportError, FileNotFoundError):
         preset_path = Path("presets") / f"{preset}.yaml"
-    
+
     if preset_path.exists():
         pdata = yaml.safe_load(preset_path.read_text())
     else:

@@ -1,4 +1,5 @@
 """Fixtures compartidas para tests científicos."""
+
 import sys
 from pathlib import Path
 from typing import Dict, Any
@@ -36,7 +37,7 @@ def default_invariants():
 @pytest.fixture
 def hot_code():
     """Devuelve el código fuente del PDF (fast/slow/main) para tests de hot-path."""
-    return '''def fast():
+    return """def fast():
     return 1
 
 def slow():
@@ -44,4 +45,4 @@ def slow():
 
 def main():
     return fast() + slow()
-'''
+"""

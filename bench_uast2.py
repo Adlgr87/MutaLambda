@@ -58,8 +58,7 @@ def make_source(functions: int = 24) -> str:
     """Deterministic Python source with loops, branches and arithmetic."""
     chunks: List[str] = ["import math\n"]
     for index in range(functions):
-        chunks.append(
-            f"""
+        chunks.append(f"""
 def compute_{index}(data, n):
     total = 0
     for i in range(0, n):
@@ -71,8 +70,7 @@ def compute_{index}(data, n):
     while scaled > 1000:
         scaled = scaled / 2
     return scaled + math.sqrt(n)
-"""
-        )
+""")
     return "".join(chunks)
 
 
@@ -150,9 +148,9 @@ def bench_serialize(source: str, reps: int) -> Dict[str, float]:
     from muta_ext.uast.core_uast import CoreUAST as LegacyCoreUAST
 
     def legacy_json_bytes() -> bytes:
-        return json.dumps(
-            legacy_document.to_dict(), separators=(",", ":"), default=str
-        ).encode("utf-8")
+        return json.dumps(legacy_document.to_dict(), separators=(",", ":"), default=str).encode(
+            "utf-8"
+        )
 
     legacy_json = legacy_json_bytes()
     legacy_zlib = zlib.compress(legacy_json, 6)
@@ -320,7 +318,9 @@ def bench_pipeline(source: str, reps: int) -> Dict[str, float]:
 
     def run(rollback: Any) -> Any:
         clone = document.clone()
-        pipeline = Pipeline(default_verifiers(document) + default_mutators(seed=11), rollback=rollback)
+        pipeline = Pipeline(
+            default_verifiers(document) + default_mutators(seed=11), rollback=rollback
+        )
         pipeline.run(clone)
         return clone
 
@@ -573,68 +573,100 @@ def main() -> int:
     results["parse"] = bench_parse(source, args.reps)
     print("\n[1] parse")
     print(f"    legacy            {_fmt(results['parse']['legacy_best_s'])}")
-    print(f"    v2 structure only {_fmt(results['parse']['v2_plain_best_s'])}  "
-          f"(x{results['parse']['slowdown']:.2f} vs legacy)")
-    print(f"    v2 + parents/locs {_fmt(results['parse']['v2_best_s'])}  "
-          f"(x{results['parse']['slowdown_with_parents']:.2f}, {results['parse']['nodes']} nodes)")
+    print(
+        f"    v2 structure only {_fmt(results['parse']['v2_plain_best_s'])}  "
+        f"(x{results['parse']['slowdown']:.2f} vs legacy)"
+    )
+    print(
+        f"    v2 + parents/locs {_fmt(results['parse']['v2_best_s'])}  "
+        f"(x{results['parse']['slowdown_with_parents']:.2f}, {results['parse']['nodes']} nodes)"
+    )
 
     results["serialize"] = bench_serialize(source, args.reps)
     serialization = results["serialize"]
     print("\n[2] serialisation (flat msgpack vs legacy JSON)")
-    print(f"    dump    raw      legacy {_fmt(serialization['legacy_dump_s'])}   "
-          f"v2 {_fmt(serialization['v2_dump_s'])}   x{serialization['dump_speedup']:.2f}")
-    print(f"            zlib     legacy {_fmt(serialization['legacy_dump_zlib_s'])}   "
-          f"v2 {_fmt(serialization['v2_dump_zlib_s'])}   "
-          f"x{speedup(serialization['legacy_dump_zlib_s'], serialization['v2_dump_zlib_s']):.2f}")
-    print(f"    load    raw      legacy {_fmt(serialization['legacy_load_s'])}   "
-          f"v2 {_fmt(serialization['v2_load_s'])}   x{serialization['load_speedup']:.2f}")
-    print(f"            zlib     legacy {_fmt(serialization['legacy_load_zlib_s'])}   "
-          f"v2 {_fmt(serialization['v2_load_zlib_s'])}   "
-          f"x{speedup(serialization['legacy_load_zlib_s'], serialization['v2_load_zlib_s']):.2f}")
-    print(f"    bytes   raw      legacy {serialization['legacy_bytes']}B   "
-          f"v2 {serialization['v2_bytes']}B   ratio {serialization['size_ratio']:.2f}")
-    print(f"            zlib     legacy {serialization['legacy_zlib_bytes']}B   "
-          f"v2 {serialization['v2_zlib_bytes']}B   ratio {serialization['size_ratio_zlib']:.2f}")
+    print(
+        f"    dump    raw      legacy {_fmt(serialization['legacy_dump_s'])}   "
+        f"v2 {_fmt(serialization['v2_dump_s'])}   x{serialization['dump_speedup']:.2f}"
+    )
+    print(
+        f"            zlib     legacy {_fmt(serialization['legacy_dump_zlib_s'])}   "
+        f"v2 {_fmt(serialization['v2_dump_zlib_s'])}   "
+        f"x{speedup(serialization['legacy_dump_zlib_s'], serialization['v2_dump_zlib_s']):.2f}"
+    )
+    print(
+        f"    load    raw      legacy {_fmt(serialization['legacy_load_s'])}   "
+        f"v2 {_fmt(serialization['v2_load_s'])}   x{serialization['load_speedup']:.2f}"
+    )
+    print(
+        f"            zlib     legacy {_fmt(serialization['legacy_load_zlib_s'])}   "
+        f"v2 {_fmt(serialization['v2_load_zlib_s'])}   "
+        f"x{speedup(serialization['legacy_load_zlib_s'], serialization['v2_load_zlib_s']):.2f}"
+    )
+    print(
+        f"    bytes   raw      legacy {serialization['legacy_bytes']}B   "
+        f"v2 {serialization['v2_bytes']}B   ratio {serialization['size_ratio']:.2f}"
+    )
+    print(
+        f"            zlib     legacy {serialization['legacy_zlib_bytes']}B   "
+        f"v2 {serialization['v2_zlib_bytes']}B   ratio {serialization['size_ratio_zlib']:.2f}"
+    )
 
     results["hash"] = bench_hash(source, args.reps)
     hashing = results["hash"]
     print("\n[3] hashing")
     print(f"    legacy full       {_fmt(hashing['legacy_full_s'])}")
     print(f"    v2 full           {_fmt(hashing['v2_full_s'])}  (x{hashing['full_speedup']:.2f})")
-    print(f"    v2 incremental    {_fmt(hashing['v2_incremental_s'])}  "
-          f"(x{hashing['incremental_speedup']:.2f} vs full)")
+    print(
+        f"    v2 incremental    {_fmt(hashing['v2_incremental_s'])}  "
+        f"(x{hashing['incremental_speedup']:.2f} vs full)"
+    )
 
     results["candidate"] = bench_candidate(source, args.reps)
     candidates = results["candidate"]
     results["pipeline"] = bench_pipeline(source, args.reps)
     print("\n[4] per-candidate engine cost (clone + re-hash, hashed parent)")
     print(f"    legacy deepcopy + JSON hash  {candidates['legacy_per_candidate_us']:9.1f} us")
-    print(f"    v2 clone + cached hash       {candidates['v2_per_candidate_us']:9.1f} us   "
-          f"(x{candidates['speedup']:.2f})")
-    print(f"    v2 clone + edited re-hash    {candidates['v2_edited_candidate_us']:9.1f} us   "
-          f"(x{candidates['edited_speedup']:.2f})")
+    print(
+        f"    v2 clone + cached hash       {candidates['v2_per_candidate_us']:9.1f} us   "
+        f"(x{candidates['speedup']:.2f})"
+    )
+    print(
+        f"    v2 clone + edited re-hash    {candidates['v2_edited_candidate_us']:9.1f} us   "
+        f"(x{candidates['edited_speedup']:.2f})"
+    )
     pipeline = results["pipeline"]
-    print("    full mutation pipeline       "
-          f"atomic {pipeline['atomic_us']:.0f} us / no-rollback {pipeline['no_rollback_us']:.0f} us")
-    print("    per-nanopass guards          "
-          f"full-tree {pipeline['full_verify_us']:.0f} us -> scoped {pipeline['scoped_verify_us']:.0f} us "
-          f"(x{pipeline['verify_speedup']:.0f})")
+    print(
+        "    full mutation pipeline       "
+        f"atomic {pipeline['atomic_us']:.0f} us / no-rollback {pipeline['no_rollback_us']:.0f} us"
+    )
+    print(
+        "    per-nanopass guards          "
+        f"full-tree {pipeline['full_verify_us']:.0f} us -> scoped {pipeline['scoped_verify_us']:.0f} us "
+        f"(x{pipeline['verify_speedup']:.0f})"
+    )
 
     results["memory"] = bench_memory(source)
     memory = results["memory"]
     print("\n[5] memory (retained per document)")
-    print(f"    legacy  {memory['legacy_bytes_per_doc']:8.0f} B/doc "
-          f"({memory['legacy_bytes_per_node']:.0f} B/node)")
-    print(f"    v2      {memory['v2_bytes_per_doc']:8.0f} B/doc "
-          f"({memory['v2_bytes_per_node']:.0f} B/node)  ratio {memory['ratio']:.2f}")
+    print(
+        f"    legacy  {memory['legacy_bytes_per_doc']:8.0f} B/doc "
+        f"({memory['legacy_bytes_per_node']:.0f} B/node)"
+    )
+    print(
+        f"    v2      {memory['v2_bytes_per_doc']:8.0f} B/doc "
+        f"({memory['v2_bytes_per_node']:.0f} B/node)  ratio {memory['ratio']:.2f}"
+    )
     print("    (v2 stores parent pointers + source coordinates per node, which the")
     print("     legacy engine does not track at all — see docs/uast2.md)")
 
     examples = sorted(Path(args.examples).rglob("*.py"))
     results["shadow"] = bench_shadow(examples)
     print("\n[6] shadow parity (legacy vs v2 structure)")
-    print(f"    files={results['shadow']['files']} mismatches={results['shadow']['mismatches']} "
-          f"errors={results['shadow']['errors']} ok={results['shadow']['ok']}")
+    print(
+        f"    files={results['shadow']['files']} mismatches={results['shadow']['mismatches']} "
+        f"errors={results['shadow']['errors']} ok={results['shadow']['ok']}"
+    )
     for entry in results["shadow"]["differences"]:
         print(f"      DIFF {entry['path']}: {entry['differences']}")
 
@@ -642,8 +674,10 @@ def main() -> int:
         results["phase6"] = bench_phase6(args.reps)
         print("\n[7] phase-6 end-to-end regression gate")
         if results["phase6"].get("available"):
-            print(f"    bench_end_to_end min={results['phase6']['min_s']:.3f}s "
-                  f"avg={results['phase6']['avg_s']:.3f}s")
+            print(
+                f"    bench_end_to_end min={results['phase6']['min_s']:.3f}s "
+                f"avg={results['phase6']['avg_s']:.3f}s"
+            )
         else:
             print(f"    unavailable: {results['phase6'].get('error')}")
 
@@ -652,7 +686,9 @@ def main() -> int:
     print("GATES")
     print("=" * 78)
     for name, target, measured, passed in gates:
-        print(f"  [{'PASS' if passed else 'FAIL'}] {name:<38} target {target:<28} measured {measured}")
+        print(
+            f"  [{'PASS' if passed else 'FAIL'}] {name:<38} target {target:<28} measured {measured}"
+        )
     results["gates"] = [
         {"name": name, "target": target, "measured": measured, "passed": passed}
         for name, target, measured, passed in gates

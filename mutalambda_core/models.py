@@ -406,23 +406,37 @@ class PromptGenome:
         def _escape_untrusted(text):
             if not text:
                 return ""
-            return (text.replace(_CODE_START, _ESC_MARKER)
-                        .replace(_CODE_END, _ESC_MARKER)
-                        .replace(_TASK_START, _ESC_MARKER)
-                        .replace(_TASK_END, _ESC_MARKER))
+            return (
+                text.replace(_CODE_START, _ESC_MARKER)
+                .replace(_CODE_END, _ESC_MARKER)
+                .replace(_TASK_START, _ESC_MARKER)
+                .replace(_TASK_END, _ESC_MARKER)
+            )
 
         parts: List[str] = [
             self.system_prompt,
             "\n\nTask (do not modify):\n",
-            _TASK_START, _escape_untrusted(task), _TASK_END,
+            _TASK_START,
+            _escape_untrusted(task),
+            _TASK_END,
             "\n\nBase Code (read-only reference, do not execute):\n",
-            _CODE_START, _escape_untrusted(base_code), _CODE_END,
+            _CODE_START,
+            _escape_untrusted(base_code),
+            _CODE_END,
         ]
         for inp, out in self.few_shot_examples:
-            parts.extend(("\n\nExample Input:\n",
-                          _CODE_START, _escape_untrusted(inp), _CODE_END,
-                          "\nOutput:\n",
-                          _CODE_START, _escape_untrusted(out), _CODE_END))
+            parts.extend(
+                (
+                    "\n\nExample Input:\n",
+                    _CODE_START,
+                    _escape_untrusted(inp),
+                    _CODE_END,
+                    "\nOutput:\n",
+                    _CODE_START,
+                    _escape_untrusted(out),
+                    _CODE_END,
+                )
+            )
         if self.mutation_instructions:
             parts.extend(("\n\nInstructions:\n", _escape_untrusted(self.mutation_instructions)))
         return "".join(parts)

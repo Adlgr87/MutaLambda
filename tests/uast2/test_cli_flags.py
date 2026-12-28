@@ -85,9 +85,7 @@ class TestUast2CheckCommand:
         assert "DIFF" not in result.output
 
     def test_check_supports_json_output(self, runner):
-        result = runner.invoke(
-            mutalambda_cli.cli, ["uast2", "check", "examples", "--json-output"]
-        )
+        result = runner.invoke(mutalambda_cli.cli, ["uast2", "check", "examples", "--json-output"])
         assert result.exit_code == 0, result.output
         assert '"mismatches": 0' in result.output.replace("'", '"')
 
@@ -130,9 +128,7 @@ class TestUast2ParseAndMutate:
         assert "canonical_hash=" in result.output
 
     def test_parse_json_is_structured(self, runner, target):
-        result = runner.invoke(
-            mutalambda_cli.cli, ["uast2", "parse", str(target), "--json-output"]
-        )
+        result = runner.invoke(mutalambda_cli.cli, ["uast2", "parse", str(target), "--json-output"])
         assert result.exit_code == 0, result.output
         assert '"nodes"' in result.output and '"tree"' in result.output
         import json

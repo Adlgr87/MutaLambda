@@ -177,22 +177,13 @@ class TestUnifiedDiffApply:
         assert "# header comment" in out
 
     def test_loose_diff_without_headers(self):
-        diff = (
-            " def solution(n: int) -> int:\n"
-            "-    total = 0\n"
-            "+     total = 1\n"
-        )
+        diff = " def solution(n: int) -> int:\n" "-    total = 0\n" "+     total = 1\n"
         out = apply_unified_diff(SOURCE, diff)
         assert out is not None
         assert "total = 1" in out
 
     def test_mismatch_rejected(self):
-        diff = (
-            "@@ -1,3 +1,3 @@\n"
-            " def nosuchfunction(n):\n"
-            "-     x = 1\n"
-            "+     x = 2\n"
-        )
+        diff = "@@ -1,3 +1,3 @@\n" " def nosuchfunction(n):\n" "-     x = 1\n" "+     x = 2\n"
         assert apply_unified_diff(SOURCE, diff) is None
 
     def test_empty_diff_rejected(self):

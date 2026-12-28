@@ -147,7 +147,7 @@ def _apply_env_overrides(data: Dict[str, Any]) -> Dict[str, Any]:
     for name, raw in os.environ.items():
         if not name.startswith(ENV_PREFIX) or name == ENV_CONFIG_PATH:
             continue
-        rest = name[len(ENV_PREFIX):]
+        rest = name[len(ENV_PREFIX) :]
         parts = [p.strip().lower() for p in rest.split("__")]
         parts = [p for p in parts if p]
         if len(parts) < 2:

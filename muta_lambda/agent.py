@@ -102,14 +102,10 @@ class MutaLambdaAgent:
         )
         self._llm_kwargs = dict(
             max_retries=int(getattr(config, "llm_max_retries", 3) or 3),
-            max_calls_per_generation=int(
-                getattr(config, "llm_max_calls_per_generation", 0) or 0
-            ),
+            max_calls_per_generation=int(getattr(config, "llm_max_calls_per_generation", 0) or 0),
             max_total_calls=int(getattr(config, "llm_max_total_calls", 0) or 0),
             max_cost_usd=float(getattr(config, "llm_max_cost_usd", 0.0) or 0.0),
-            privacy_allow_external=bool(
-                getattr(config, "privacy_allow_external_llm", True)
-            ),
+            privacy_allow_external=bool(getattr(config, "privacy_allow_external_llm", True)),
             privacy_redact_secrets=bool(getattr(config, "privacy_redact_secrets", True)),
             replay_log_path=getattr(config, "llm_replay_log", None)
             or (
@@ -434,6 +430,7 @@ class MutaLambdaAgent:
             return rng
         # Deterministic fallback (no global state mutation).
         import random as _random
+
         fallback = _random.Random(0xC0FFEE)
         self._rng = fallback
         return fallback

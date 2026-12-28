@@ -72,7 +72,13 @@ class TestArena:
 
     def test_assign_parents_returns_link_count(self):
         document = v2.CoreUAST(
-            body=[v2.Return(value=v2.BinaryOp(left=v2.Identifier(name="a"), op="+", right=v2.Identifier(name="b")))]
+            body=[
+                v2.Return(
+                    value=v2.BinaryOp(
+                        left=v2.Identifier(name="a"), op="+", right=v2.Identifier(name="b")
+                    )
+                )
+            ]
         )
         links = assign_parents(document)
         assert links == 3  # Return.value, BinaryOp.left, BinaryOp.right

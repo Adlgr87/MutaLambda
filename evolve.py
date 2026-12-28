@@ -50,11 +50,14 @@ __all__ = ["EvolveConfig", "EvolveResult", "run_evolution"]
 SUPPORTED_PROFILES = ("enterprise", "scientific", "gpu")
 SUPPORTED_LANGUAGES = ("python", "rust", "cpp")
 
+
 # Protocol for optional migration_bus components (prevents getattr typos)
 class MigrationBusProtocol(Protocol):
     """Protocol for optional migration_bus components."""
+
     def register_island(self, island_id: int, island: Any) -> None: ...
     def migrate(self, island_id: int, migrants: List[Any]) -> None: ...
+
 
 @dataclass
 class EvolveConfig:
@@ -410,15 +413,15 @@ def run_evolution(config: EvolveConfig) -> EvolveResult:
     best_code = source
     if config.resume_from:
         ckpt = _load_resume_checkpoint(config.resume_from)
-        population_from_ckpt = [c for c in ckpt.get("population") or [] if isinstance(c, str) and c.strip()]
+        population_from_ckpt = [
+            c for c in ckpt.get("population") or [] if isinstance(c, str) and c.strip()
+        ]
         if population_from_ckpt:
             # A checkpoint at generation N captures the state AFTER N, so the
             # resumed run continues from N + 1.
             resumed_from = int(ckpt.get("generation", 0))
             start_gen = max(0, resumed_from + 1)
-            seed_codes = _top_up_population(
-                population_from_ckpt, source, config.population, rng
-            )
+            seed_codes = _top_up_population(population_from_ckpt, source, config.population, rng)
             best_score = float(ckpt.get("best_score", 0.0) or 0.0)
             best_code = str(ckpt.get("best_code") or "") or source
         else:
@@ -442,6 +445,7 @@ def run_evolution(config: EvolveConfig) -> EvolveResult:
     # behaviour change when the flag is off.
     try:
         from mutalambda_engines.tiered_evaluator import TieredOfflineEvaluator, tiering_active
+
         if tiering_active():
             evaluator = TieredOfflineEvaluator(source, evaluator)
     except Exception:

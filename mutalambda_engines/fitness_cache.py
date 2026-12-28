@@ -171,8 +171,7 @@ class FitnessCache:
             return
         excess = count - self.max_entries
         self._conn.execute(
-            "DELETE FROM fitness WHERE key IN ("
-            "SELECT key FROM fitness ORDER BY ts ASC LIMIT ?)",
+            "DELETE FROM fitness WHERE key IN (" "SELECT key FROM fitness ORDER BY ts ASC LIMIT ?)",
             (excess,),
         )
         self._conn.commit()
