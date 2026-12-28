@@ -26,19 +26,21 @@ Base: `main` at `e49c4de7767297f331d8da7fc1f508eccb6e6489`.
 
 | Metric | Before | After |
 |---|---:|---:|
-| Pytest passed / total | 1106 / 1123 | 1154 / 1163 |
+| Pytest passed / total | 1106 / 1123 | 1156 / 1165 |
 | Pytest failed | 8 | 0 |
 | Pytest skipped | 9 | 9 |
 | Fast E2E | 3 scenarios, no JUnit | 3 JUnit cases passed |
-| Combined pytest + E2E | not measured | 1157 / 1166 passed |
+| Combined pytest + E2E | not measured | 1159 / 1168 passed |
 | Coverage (`muta_lambda`, `muta_ext`, `cli`) | 60.5172 % | 60.51 % |
-| Pytest duration with coverage | 103.72 s | 41.25 s (local final audit) |
-| Full `scripts/verify.sh` | not measured | 72 s, exit 0 (local final audit, Python 3.11) |
+| Pytest duration with coverage | 103.72 s | 30.68 s (local final audit) |
+| Full `scripts/verify.sh` | not measured | 41 s, exit 0 (local final audit, Python 3.11) |
 | Black compliant tracked Python files | 234 / 347 | 352 / 352 |
 
-The test universe differs by 40 new regression-contract cases. Coverage
-has no invented floor. Detailed commands, failures, repairs, benchmark
-methodology and the public CI rounds are in `docs/team/AUDIT.md`.
+The test universe differs by 42 new regression-contract cases. Evidence
+parsing deduplicates rerun attempts and reconciles logical tests with JUnit
+suite counters. Coverage has no invented floor. Detailed commands, failures,
+repairs, benchmark methodology and the public CI rounds are in
+`docs/team/AUDIT.md`.
 
 ## Limitations
 

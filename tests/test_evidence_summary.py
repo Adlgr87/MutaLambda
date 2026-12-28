@@ -71,6 +71,38 @@ def test_junit_counts_nested_suites_and_outcomes(tmp_path):
     assert result["duration_seconds"] == pytest.approx(1.0)
 
 
+def test_junit_deduplicates_rerun_attempts_and_reconciles_counters(tmp_path):
+    path = tmp_path / "pytest.xml"
+    path.write_text(
+        '<testsuites><testsuite name="pytest" tests="2" failures="0" '
+        'errors="0" skipped="0" time="3.0">'
+        '<testcase classname="tests.test_flaky" name="test_retried" time="0.4"/>'
+        '<testcase classname="tests.test_flaky" name="test_retried" time="0.5"/>'
+        '<testcase classname="tests.test_flaky" name="test_retried" time="0.6"/>'
+        '<testcase classname="tests.test_stable" name="test_ok" time="0.2"/>'
+        "</testsuite></testsuites>",
+        encoding="utf-8",
+    )
+    result = evidence_summary.parse_junit(path)
+    assert result["total"] == 2
+    assert result["passed"] == 2
+    assert result["rerun_attempts"] == 2
+    assert result["duration_seconds"] == pytest.approx(3.0)
+
+
+def test_junit_rejects_logical_counter_mismatch(tmp_path):
+    path = tmp_path / "pytest.xml"
+    path.write_text(
+        '<testsuites><testsuite name="pytest" tests="3" failures="0" '
+        'errors="0" skipped="0">'
+        '<testcase classname="tests.test_stable" name="test_ok"/>'
+        "</testsuite></testsuites>",
+        encoding="utf-8",
+    )
+    with pytest.raises(ValueError, match="total counter mismatch"):
+        evidence_summary.parse_junit(path)
+
+
 def test_coverage_json_and_xml_agree(tmp_path):
     json_path = tmp_path / "coverage.json"
     xml_path = tmp_path / "coverage.xml"

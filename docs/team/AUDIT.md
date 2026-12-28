@@ -158,36 +158,38 @@ The same `scripts/verify.sh` command was run after the repairs on 2026-12-28:
 ./scripts/verify.sh
 ```
 
-Result: exit 0, 72 s wall time on Python 3.11 in the final independent audit.
-Ruff, Black (351 tracked Python files), the scoped mypy gate, pytest, E2E, CLI
+Result: exit 0, 41 s wall time on Python 3.11 in the final independent audit.
+Ruff, Black (352 tracked Python files), the scoped mypy gate, pytest, E2E, CLI
 smoke, benchmark and evidence validation all passed. The CI matrix also passed
 on Python 3.10 and 3.12.
 
 | Metric | Base measurement | Post-fix measurement |
 |---|---|---|
-| Pytest total | 1123 | 1163 |
-| Pytest passed | 1106 | 1154 |
+| Pytest total | 1123 | 1165 |
+| Pytest passed | 1106 | 1156 |
 | Pytest failed | 8 | 0 |
 | Pytest skipped | 9 | 9 |
 | Fast E2E scenarios | 3 passed, no JUnit | 3 passed, JUnit emitted |
-| Combined pytest + E2E | not measured | 1166 total, 1157 passed, 0 failed, 9 skipped |
+| Combined pytest + E2E | not measured | 1168 total, 1159 passed, 0 failed, 9 skipped |
 | Coverage (`muta_lambda`, `muta_ext`, `cli`) | 60.5172 % (6436 / 10635) | 60.51 % (6436 / 10636) |
-| Pytest duration with coverage | 103.72 s | 41.25 s (local final audit) |
-| Full verification duration | not measured | 72 s, exit 0 (local final audit, Python 3.11) |
+| Pytest duration with coverage | 103.72 s | 30.68 s (local final audit) |
+| Full verification duration | not measured | 41 s, exit 0 (local final audit, Python 3.11) |
 | Black tracked files compliant | 234 / 347 | 352 / 352 |
 | Ruff hard-error selection | pass | pass |
 
-The 40 additional pytest cases are the workflow, evidence, benchmark and
-MicroVM regression contracts added by this change. Coverage is essentially
-unchanged; the one-statement difference comes from the repaired benchmark and
-harness code entering the measured source universe. No coverage floor was
-added.
+The 42 additional pytest cases are the workflow, evidence, benchmark and
+MicroVM regression contracts added by this change. Evidence parsing counts
+logical tests and reconciles them with JUnit suite counters, so
+`pytest-rerunfailures` attempts do not inflate the published totals. Coverage
+is essentially unchanged; the one-statement difference comes from the repaired
+benchmark and harness code entering the measured source universe. No coverage
+floor was added.
 
 Final local Python 3.11 benchmark evidence used seed 42, three repetitions, 5
 generations, 2 islands, population 4 and 20,000 parse iterations. End-to-end
-samples were 1.949, 1.473 and 1.609 s (mean 1.677 s). Raw parse minimum was
-115.45 µs/op versus 0.1280 µs/op warm. Checkpoint JSON was 255.6 KB / 15.401 ms
-and compressed msgpack 5.4 KB / 4.169 ms. The corrected benchmark measures one
+samples were 1.260, 1.348 and 1.227 s (mean 1.278 s). Raw parse minimum was
+49.92 µs/op versus 0.0518 µs/op warm. Checkpoint JSON was 255.6 KB / 5.182 ms
+and compressed msgpack 5.4 KB / 1.427 ms. The corrected benchmark measures one
 serialization per repetition; the baseline script accidentally appended three
 JSON documents to one buffer before reporting its size, so baseline and final
 JSON byte counts are not directly comparable.

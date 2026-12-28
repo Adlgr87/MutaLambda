@@ -252,7 +252,7 @@ optimization:
 │  └── ... (ver pyproject.toml → [tool.setuptools])                    │
 ├─────────────────────────────────────────────────────────────────────┤
 │  Infraestructura                                                     │
-│  ├── tests/                 — ~1,064 funciones de test               │
+│  ├── tests/                 — ~1,066 funciones de test               │
 │  ├── scripts/               — deploy, install, monitoring            │
 │  ├── benchmarks/            — EffiBench, market-comparison, etc.     │
 │  ├── presets/               — quick / production / scientific / numpy│

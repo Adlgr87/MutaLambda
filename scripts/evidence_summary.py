@@ -12,30 +12,54 @@ from typing import Any
 
 
 def parse_junit(path: Path) -> dict[str, Any]:
-    """Count pytest/surefire test cases, including nested test suites."""
+    """Count logical tests, deduplicating pytest-rerunfailures attempts."""
     root = ET.parse(path).getroot()
     if root.tag not in {"testsuite", "testsuites"}:
         raise ValueError(f"{path}: expected testsuite/testsuites, got {root.tag!r}")
     cases = root.findall(".//testcase")
+    attempts_by_test: dict[tuple[str, str], list[ET.Element]] = {}
+    for case in cases:
+        key = (case.attrib.get("classname", ""), case.attrib.get("name", ""))
+        attempts_by_test.setdefault(key, []).append(case)
+
     counts: dict[str, Any] = {
-        "total": len(cases),
+        "total": len(attempts_by_test),
         "passed": 0,
         "failed": 0,
         "errors": 0,
         "skipped": 0,
     }
-    duration = 0.0
-    for case in cases:
-        duration += float(case.attrib.get("time", 0.0) or 0.0)
-        if case.find("failure") is not None:
+    for attempts in attempts_by_test.values():
+        if any(case.find("failure") is not None for case in attempts):
             counts["failed"] += 1
-        elif case.find("error") is not None:
+        elif any(case.find("error") is not None for case in attempts):
             counts["errors"] += 1
-        elif case.find("skipped") is not None:
+        elif any(case.find("skipped") is not None for case in attempts):
             counts["skipped"] += 1
         else:
             counts["passed"] += 1
+
+    suites = [root] if root.tag == "testsuite" else root.findall(".//testsuite")
+    if suites and all("tests" in suite.attrib for suite in suites):
+        declared = {
+            "total": sum(int(suite.attrib["tests"]) for suite in suites),
+            "failed": sum(int(suite.attrib.get("failures", 0)) for suite in suites),
+            "errors": sum(int(suite.attrib.get("errors", 0)) for suite in suites),
+            "skipped": sum(int(suite.attrib.get("skipped", 0)) for suite in suites),
+        }
+        for counter, value in declared.items():
+            if counts[counter] != value:
+                raise ValueError(
+                    f"{path}: JUnit {counter} counter mismatch: "
+                    f"declared {value}, logical testcases {counts[counter]}"
+                )
+
+    if suites and any("time" in suite.attrib for suite in suites):
+        duration = sum(float(suite.attrib.get("time", 0.0)) for suite in suites)
+    else:
+        duration = sum(float(case.attrib.get("time", 0.0) or 0.0) for case in cases)
     counts["duration_seconds"] = duration
+    counts["rerun_attempts"] = len(cases) - len(attempts_by_test)
     counts["path"] = str(path)
     return counts
 
