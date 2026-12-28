@@ -99,6 +99,15 @@ def test_verify_script_is_executable_and_has_real_gates():
         assert legacy not in text
 
 
+def test_verify_script_cleans_artifacts_before_writing_evidence():
+    text = (ROOT / "scripts/verify.sh").read_text(encoding="utf-8")
+    cleanup = 'rm -rf "$ARTIFACTS"'
+    create = 'mkdir -p "$ARTIFACTS/junit"'
+    assert cleanup in text
+    assert create in text
+    assert text.index(cleanup) < text.index(create)
+
+
 def test_testing_guide_and_deploy_script_have_no_legacy_paths():
     for path in ("docs/testing_guide.md", "scripts/deploy_validation.sh"):
         text = (ROOT / path).read_text(encoding="utf-8")

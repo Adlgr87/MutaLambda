@@ -9,6 +9,7 @@ cd "$ROOT"
 
 PYTHON_VERSION="${PYTHON_VERSION:-3.11}"
 ARTIFACTS="$ROOT/artifacts"
+rm -rf "$ARTIFACTS"
 mkdir -p "$ARTIFACTS/junit" "$ARTIFACTS/benchmark" "$ARTIFACTS/evidence" "$ARTIFACTS/smoke"
 
 command -v uv >/dev/null 2>&1 || {
