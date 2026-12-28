@@ -207,6 +207,8 @@ def run_e2e(
         early_stop_patience=10,
         early_stop_delta=0.0,
     )
+    if serial:
+        cfg.sandbox_workers = 1
 
     agent = core.MutaLambdaAgent(
         config=cfg,
