@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import ast
+import hashlib
 import importlib.util
 import io
 import json
@@ -44,6 +45,7 @@ if not hasattr(_ml, "_filter_mutant"):
     _ml._filter_mutant = _filter_mutant
 
 from mutalambda_config.checkpoint_manager import CheckpointData
+from rng_session import RNGSession
 
 try:
     from mutalambda_config.checkpoint_manager import MSGPACK_THRESHOLD
@@ -69,7 +71,7 @@ SEED = (
 )
 
 
-def mock_llm_fn(prompt: str) -> str:
+def mock_llm_fn(prompt: str, transcript: list[str] | None = None) -> str:
     """Fast in-process 'LLM' that applies an AST mutation; avoids network/ollama."""
     from mutalambda_core.evolution_engine import ASTMutator
 
@@ -93,8 +95,12 @@ def mock_llm_fn(prompt: str) -> str:
     ]
     code = "\n".join(code_lines).strip()
     if not code:
-        return "def solution():\n    return 42\n"
-    return ASTMutator.apply_random_mutation(code)
+        mutated = "def solution():\n    return 42\n"
+    else:
+        mutated = ASTMutator.apply_random_mutation(code)
+    if transcript is not None:
+        transcript.append(mutated)
+    return mutated
 
 
 def make_config(gens: int = 5, islands: int = 2, pop: int = 4, seed: int = 42) -> EvolveConfig:
@@ -122,17 +128,25 @@ def run_evolution_once(
     islands: int = 2,
     pop: int = 4,
     seed: int = 42,
+    transcript: list[str] | None = None,
 ) -> float:
     """Run a real generation loop, silencing stdout. Returns elapsed seconds."""
+    from mutalambda_core.evolution_engine import ASTMutator
+
     random.seed(seed)
-    np.random.seed(seed)
+    np.random.seed(seed % (2**32 - 1))
+    ASTMutator._rng = RNGSession(master_seed=seed).stream("evolution_engine")
     cfg = make_config(gens=gens, islands=islands, pop=pop, seed=seed)
     start = time.perf_counter()
     sink = io.StringIO()
+
+    def llm_fn(prompt: str) -> str:
+        return mock_llm_fn(prompt, transcript)
+
     with redirect_stdout(sink):
         agent = MutaLambdaAgent(
             config=cfg,
-            llm_fn=mock_llm_fn,
+            llm_fn=llm_fn,
             test_cases=[{"test": "compute_stats(np.array([1,2,3,4,5]))", "pass": True}],
             task="Optimize compute_stats for speed",
         )
@@ -158,13 +172,30 @@ def bench_end_to_end(
     population: int = 4,
     islands: int = 2,
     seed: int = 42,
+    transcript_sink: list[list[str]] | None = None,
 ) -> tuple[list[float], float, float]:
     """Run a small evolution repeatedly; retain the historical return shape."""
-    samples = [
-        run_evolution_once(gens=generations, islands=islands, pop=population, seed=seed)
-        for _ in range(reps)
-    ]
+    samples = []
+    collected = [] if transcript_sink is None else transcript_sink
+    for _ in range(reps):
+        transcript: list[str] = []
+        samples.append(
+            run_evolution_once(
+                gens=generations,
+                islands=islands,
+                pop=population,
+                seed=seed,
+                transcript=transcript,
+            )
+        )
+        collected.append(transcript)
     return samples, statistics.mean(samples), min(samples)
+
+
+def _mutation_transcript_sha256(transcripts: Sequence[Sequence[str]]) -> str:
+    """Hash the exact mutation transcript independently of timings and metadata."""
+    encoded = json.dumps(transcripts, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    return hashlib.sha256(encoded).hexdigest()
 
 
 def bench_parse_cache(code: str, iters: int = 20000, reps: int = 3) -> dict[str, Any]:
@@ -373,16 +404,20 @@ def main(argv: list[str] | None = None) -> int:
     print(f"Command: {command}")
 
     print("\n--- 1. End-to-end evolution ---")
+    mutation_transcripts: list[list[str]] = []
     samples, average, minimum = bench_end_to_end(
         reps=args.reps,
         generations=args.generations,
         population=args.population,
         islands=args.islands,
         seed=args.seed,
+        transcript_sink=mutation_transcripts,
     )
+    transcript_hash = _mutation_transcript_sha256(mutation_transcripts)
     end_to_end = _stats(samples)
     print(f"  samples(s): {[round(sample, 3) for sample in samples]}")
     print(f"  min={minimum:.3f}s  avg={average:.3f}s  stderr={end_to_end['stderr']:.3f}s")
+    print(f"  mutation_transcript_sha256={transcript_hash}")
 
     print("\n--- 2. Parse cache isolation ---")
     parse_results = bench_parse_cache(SEED, iters=args.parse_iters, reps=args.reps)
@@ -419,6 +454,7 @@ def main(argv: list[str] | None = None) -> int:
             "population": args.population,
             "islands": args.islands,
             "checkpoint_individuals": checkpoint["total_individuals"],
+            "mutation_transcript_sha256": transcript_hash,
         },
         "hardware": _hardware_info(),
         "units": {
