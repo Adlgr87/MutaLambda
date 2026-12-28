@@ -38,6 +38,7 @@ import time
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Tuple
 
+from mutalambda_core.code_hash import cached_parse
 from mutalambda_security.api_fingerprint import compare_api, extract_api_fingerprint
 from mutalambda_core.code_hash import stable_code_hash
 from comparison import compare_values
@@ -142,7 +143,7 @@ def n1_nanopass_check(
     """Single-pass in-memory guard.  Budget: ``budget_ms`` (default 1.0)."""
     start = time.perf_counter()
     try:
-        tree = ast.parse(code)
+        tree = cached_parse(code)
     except SyntaxError as exc:
         return NanopassResult(
             False,
