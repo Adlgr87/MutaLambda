@@ -60,6 +60,7 @@ class HotspotProfiler:
 
     def __init__(self, min_time_threshold: float = 0.05):
         self.min_time_threshold = min_time_threshold  # 5% minimum to report
+
     def profile_script(self, script_path: str, args: list = None) -> List[Hotspot]:
         """Profile a Python script and return top hotspots."""
         import subprocess
@@ -420,9 +421,7 @@ class AmdahlHeadroomFilter:
             self.result = HotspotProfile(0.0, {}, False, note="no_top_level_functions")
             return self.result
 
-        entry = entrypoint or (
-            "solution" if "solution" in funcs else next(iter(funcs))
-        )
+        entry = entrypoint or ("solution" if "solution" in funcs else next(iter(funcs)))
         if entry not in funcs:
             entry = next(iter(funcs))
 
@@ -456,9 +455,7 @@ class AmdahlHeadroomFilter:
                 )
                 return self.result
         except Exception:
-            self.result = HotspotProfile(
-                0.0, {}, False, entrypoint=entry, note="call_error:warmup"
-            )
+            self.result = HotspotProfile(0.0, {}, False, entrypoint=entry, note="call_error:warmup")
             return self.result
 
         # Under load: repeat until the wall budget is spent.
@@ -466,7 +463,9 @@ class AmdahlHeadroomFilter:
         try:
             profiler.enable()
         except Exception:
-            self.result = HotspotProfile(0.0, {}, False, entrypoint=entry, note="cprofile_unavailable")
+            self.result = HotspotProfile(
+                0.0, {}, False, entrypoint=entry, note="cprofile_unavailable"
+            )
             return self.result
         start = time.perf_counter()
         calls = 0
@@ -480,7 +479,9 @@ class AmdahlHeadroomFilter:
         profiler.disable()
         elapsed = time.perf_counter() - start
         if calls == 0:
-            self.result = HotspotProfile(0.0, {}, False, entrypoint=entry, note=last_error or "no_successful_calls")
+            self.result = HotspotProfile(
+                0.0, {}, False, entrypoint=entry, note=last_error or "no_successful_calls"
+            )
             return self.result
 
         # Attribute time to the target's module-level functions.  cProfile
@@ -551,20 +552,14 @@ class AmdahlHeadroomFilter:
     def excluded(self) -> List[str]:
         if self.result is None or not self.result.profiled:
             return []
-        return sorted(
-            name
-            for name, s in self.result.functions.items()
-            if s.share < self.min_share
-        )
+        return sorted(name for name, s in self.result.functions.items() if s.share < self.min_share)
 
     def top_functions(self, pct: float = 20.0) -> List[str]:
         """The functions that together account for at least ``pct``% of CPU
         (ordered by share, smallest sufficient set)."""
         if self.result is None or not self.result.profiled:
             return sorted(self.result.functions) if self.result else []
-        ordered = sorted(
-            self.result.functions.values(), key=lambda s: s.share, reverse=True
-        )
+        ordered = sorted(self.result.functions.values(), key=lambda s: s.share, reverse=True)
         out: List[str] = []
         acc = 0.0
         for s in ordered:

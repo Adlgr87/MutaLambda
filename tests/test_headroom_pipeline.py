@@ -39,7 +39,9 @@ VALID_DIFF = (
     "+    return n * (n + 1) // 2\n"
 )
 
-BIG_SOURCE = "def big(x):\n" + "".join(f"    s{i} = {i} * x\n" for i in range(40)) + "    return s0\n"
+BIG_SOURCE = (
+    "def big(x):\n" + "".join(f"    s{i} = {i} * x\n" for i in range(40)) + "    return s0\n"
+)
 LONG_ERROR = "\n".join(
     [f"[INFO] step {i} ok" for i in range(60)]
     + ["[ERROR] Traceback (most recent call last):", "ValueError: boom"]
@@ -119,7 +121,12 @@ class TestPipelineModes:
 
         sink: dict = {}
         out = llm_mutation_candidate(
-            engine=_engine(), code=SOURCE, score=0.5, error_info="", llm_fn=fake_llm, stats_sink=sink
+            engine=_engine(),
+            code=SOURCE,
+            score=0.5,
+            error_info="",
+            llm_fn=fake_llm,
+            stats_sink=sink,
         )
         assert sink["mode"] == "schema"
         assert sink["schema_valid"] is True
@@ -143,7 +150,12 @@ class TestPipelineModes:
 
         sink: dict = {}
         llm_mutation_candidate(
-            engine=_engine(), code=BIG_SOURCE, score=0.5, error_info="", llm_fn=fake_llm, stats_sink=sink
+            engine=_engine(),
+            code=BIG_SOURCE,
+            score=0.5,
+            error_info="",
+            llm_fn=fake_llm,
+            stats_sink=sink,
         )
         assert sink["stub_count"] >= 1
         prompt = calls[0]
@@ -153,7 +165,11 @@ class TestPipelineModes:
 
         # On a large file the stubbed prompt is much smaller than the full
         # source would be: the code block itself drops below 25% of source.
-        big = "def huge(x):\n" + "".join(f"    v{i} = {i} * x\n" for i in range(300)) + "    return v0\n"
+        big = (
+            "def huge(x):\n"
+            + "".join(f"    v{i} = {i} * x\n" for i in range(300))
+            + "    return v0\n"
+        )
         calls.clear()
         sink2: dict = {}
         llm_mutation_candidate(
@@ -194,7 +210,12 @@ class TestPipelineModes:
 
         sink: dict = {}
         out = llm_mutation_candidate(
-            engine=_engine(), code=SOURCE, score=0.5, error_info="", llm_fn=fake_llm, stats_sink=sink
+            engine=_engine(),
+            code=SOURCE,
+            score=0.5,
+            error_info="",
+            llm_fn=fake_llm,
+            stats_sink=sink,
         )
         assert sink["repaired"] is True
         assert sink["schema_valid"] is True
@@ -211,7 +232,12 @@ class TestPipelineModes:
 
         sink: dict = {}
         out = llm_mutation_candidate(
-            engine=_engine(), code=SOURCE, score=0.5, error_info="", llm_fn=fake_llm, stats_sink=sink
+            engine=_engine(),
+            code=SOURCE,
+            score=0.5,
+            error_info="",
+            llm_fn=fake_llm,
+            stats_sink=sink,
         )
         assert sink["fallback"] is True
         assert sink["schema_valid"] is False
@@ -232,7 +258,12 @@ class TestPipelineModes:
 
         sink: dict = {}
         llm_mutation_candidate(
-            engine=_engine(), code=BIG_SOURCE, score=0.5, error_info="", llm_fn=fake_llm, stats_sink=sink
+            engine=_engine(),
+            code=BIG_SOURCE,
+            score=0.5,
+            error_info="",
+            llm_fn=fake_llm,
+            stats_sink=sink,
         )
         assert sink["retrieval_rounds"] == 1
         assert len(calls) == 2
@@ -252,7 +283,12 @@ class TestBatching:
 
         sink: dict = {}
         out = llm_mutation_candidate(
-            engine=_engine(), code=SOURCE, score=0.5, error_info="", llm_fn=fake_llm, stats_sink=sink
+            engine=_engine(),
+            code=SOURCE,
+            score=0.5,
+            error_info="",
+            llm_fn=fake_llm,
+            stats_sink=sink,
         )
         assert sink["ops_requested"] == 5
         assert sink["ops_total"] == 5
@@ -299,8 +335,12 @@ class TestEngineIntegration:
 class TestCostAwareBandit:
     def test_reward_scales_with_delta_per_token(self):
         # Same improvement, cheaper arm wins.
-        cheap = compute_cost_aware_reward(improved=True, correct=True, delta_fitness=0.05, tokens=5000)
-        pricey = compute_cost_aware_reward(improved=True, correct=True, delta_fitness=0.05, tokens=20000)
+        cheap = compute_cost_aware_reward(
+            improved=True, correct=True, delta_fitness=0.05, tokens=5000
+        )
+        pricey = compute_cost_aware_reward(
+            improved=True, correct=True, delta_fitness=0.05, tokens=20000
+        )
         assert cheap > pricey
         # Bigger improvement wins.
         big = compute_cost_aware_reward(improved=True, correct=True, delta_fitness=0.2, tokens=5000)
@@ -317,7 +357,10 @@ class TestCostAwareBandit:
         assert compute_cost_aware_reward(correct=True) == 0.2
 
     def test_no_tokens_gives_legacy_improvement_reward(self):
-        assert compute_cost_aware_reward(improved=True, correct=True, delta_fitness=0.1, tokens=0) == 1.0
+        assert (
+            compute_cost_aware_reward(improved=True, correct=True, delta_fitness=0.1, tokens=0)
+            == 1.0
+        )
 
     def test_update_cost_aware_tracks_tokens(self):
         bandit = OperatorBandit(operators=["llm", "ast"])
@@ -332,11 +375,17 @@ class TestCostAwareBandit:
 
         bandit = OperatorBandit(operators=["expensive", "cheap"], rng=random.Random(1))
         # Same improvement, different token spend → different rewards.
-        r_expensive = compute_cost_aware_reward(improved=True, correct=True, delta_fitness=0.05, tokens=20000)
-        r_cheap = compute_cost_aware_reward(improved=True, correct=True, delta_fitness=0.05, tokens=2000)
+        r_expensive = compute_cost_aware_reward(
+            improved=True, correct=True, delta_fitness=0.05, tokens=20000
+        )
+        r_cheap = compute_cost_aware_reward(
+            improved=True, correct=True, delta_fitness=0.05, tokens=2000
+        )
         assert r_cheap > r_expensive
         for _ in range(4):
-            bandit.update_cost_aware("expensive", r_expensive, valid=True, improved=True, tokens=20000)
+            bandit.update_cost_aware(
+                "expensive", r_expensive, valid=True, improved=True, tokens=20000
+            )
             bandit.update_cost_aware("cheap", r_cheap, valid=True, improved=True, tokens=2000)
         # After warm-up, exploitation must dominate: cheap arm wins.
         picks = [bandit.select() for _ in range(30)]
@@ -391,7 +440,10 @@ class TestCostAwareBandit:
         ind.parent_score = 0.9
         island.population = [ind]
         res = SimpleNamespace(
-            score=0.95, passed=True, timed_out=False, stderr="",
+            score=0.95,
+            passed=True,
+            timed_out=False,
+            stderr="",
             fitness=FitnessVector(correctness=1.0),
         )
         island._update_operator_bandit([res])

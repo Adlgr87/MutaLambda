@@ -114,20 +114,14 @@ class TestNumericAndSecurity:
 
     def test_division_by_literal_zero_is_warning(self):
         document = v2.CoreUAST(
-            body=[
-                v2.BinaryOp(
-                    left=v2.Identifier(name="x"), op="/", right=v2.LiteralNode(value=0)
-                )
-            ]
+            body=[v2.BinaryOp(left=v2.Identifier(name="x"), op="/", right=v2.LiteralNode(value=0))]
         )
         diags = NumericSanityVerify().verify(document)
         assert diags and diags[0].severity == SEVERITY_WARNING
 
     def test_banned_call_is_error(self):
         document = v2.CoreUAST(
-            body=[
-                v2.Call(func=v2.Identifier(name="eval"), args=[v2.Identifier(name="x")])
-            ]
+            body=[v2.Call(func=v2.Identifier(name="eval"), args=[v2.Identifier(name="x")])]
         )
         diags = SecurityGate().verify(document)
         assert any(d.code == "banned_call" and d.is_error for d in diags)

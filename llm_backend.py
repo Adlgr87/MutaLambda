@@ -60,7 +60,7 @@ def _normalize_model_key(model: str) -> str:
 def _estimate_tokens(text: str) -> int:
     """Quick heuristic token estimator (4 chars/token — good enough for budgeting)."""
     if not text:
-        return 0
+        return 1
     return max(1, len(text) // 4)
 
 
@@ -238,7 +238,10 @@ _SECRET_PATTERNS: List[tuple] = [
     # URL query parameters: ?key=value / &key=value (secret-looking value, >=16 chars).
     (re.compile(r"([?&][A-Za-z_][A-Za-z0-9_]*)=([A-Za-z0-9_\-]{16,})"), r"\1=[REDACTED_URL_PARAM]"),
     # JSON string values: "key": "value" (secret-looking value, >=16 chars).
-    (re.compile(r'("[A-Za-z_][A-Za-z0-9_]*"\s*:\s*")[^"\s]{16,}("?)'), r'\1[REDACTED_JSON_VALUE]\2'),
+    (
+        re.compile(r'("[A-Za-z_][A-Za-z0-9_]*"\s*:\s*")[^"\s]{16,}("?)'),
+        r"\1[REDACTED_JSON_VALUE]\2",
+    ),
 ]
 
 
@@ -290,7 +293,7 @@ class LLMBackend:
             read_timeout_sec if read_timeout_sec is not None else self.timeout_sec
         )
         # Safety: ensure read_timeout_sec is always set
-        if not hasattr(self, 'read_timeout_sec'):
+        if not hasattr(self, "read_timeout_sec"):
             self.read_timeout_sec = self.timeout_sec
         # A1 (Fase 1): capped output for the JSON-schema contract.  When not
         # explicit, the cap comes from headroom.json_schema_output.max_tokens
@@ -556,8 +559,10 @@ class LLMBackend:
         if self.backend == "anthropic":
             # A1: the structured contract cap wins when set; otherwise the
             # legacy env-driven default.
-            cap = self.max_tokens if self.max_tokens is not None else int(
-                _env("MUTALAMBDA_ANTHROPIC_MAX_TOKENS", "1024")
+            cap = (
+                self.max_tokens
+                if self.max_tokens is not None
+                else int(_env("MUTALAMBDA_ANTHROPIC_MAX_TOKENS", "1024"))
             )
             payload = {
                 "model": self.model,

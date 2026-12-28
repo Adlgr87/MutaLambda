@@ -275,5 +275,7 @@ class TestResumeCLI:
         assert rc2.returncode == 0, rc2.stderr
         # Ran generations data.generation+1 .. 7.
         expected = 8 - data["generation"] - 1
-        report2 = json.loads(next(out2.glob("checkpoints/*/fitness_report.json")).read_text(encoding="utf-8"))
+        report2 = json.loads(
+            next(out2.glob("checkpoints/*/fitness_report.json")).read_text(encoding="utf-8")
+        )
         assert report2["generations"] == expected

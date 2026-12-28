@@ -15,27 +15,27 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from optimization_flags import reset_optimization_flags  # noqa: E402
 from pareto_archive import ParetoArchive, signature_hash  # noqa: E402
 
-SOURCE_A = '''def process(data, k=32):
+SOURCE_A = """def process(data, k=32):
     total = 0
     for i in range(len(data)):
         total = total + data[i] * 2
     return total
-'''
+"""
 
 # Same public API, different body constant → "similar function".
-SOURCE_B = '''def process(data, k=32):
+SOURCE_B = """def process(data, k=32):
     total = 0
     for i in range(len(data)):
         total = total + data[i] * 3
     return total
-'''
+"""
 
 # Different public API.
-SOURCE_C = '''def other(data):
+SOURCE_C = """def other(data):
     return sum(data)
-'''
+"""
 
-SIMILAR_WHITESPACE = '''def process(data, k=32):
+SIMILAR_WHITESPACE = """def process(data, k=32):
     total = 0
     for i in range(len(data)):
         total = total + data[i] * 2
@@ -43,7 +43,7 @@ SIMILAR_WHITESPACE = '''def process(data, k=32):
 
 
 # trailing comment
-'''
+"""
 
 
 # ── signature hash ──────────────────────────────────────────────────────────
@@ -63,8 +63,14 @@ def test_signature_hash_different_api_different_hash() -> None:
 
 def test_store_lookup_roundtrip(tmp_path) -> None:
     ar = ParetoArchive(tmp_path / "arch")
-    sig = ar.store(SOURCE_A, "def process(data, k=32):\n    return 0\n",
-                   score=0.9, hypervolume=0.7, generation=12, profile="enterprise")
+    sig = ar.store(
+        SOURCE_A,
+        "def process(data, k=32):\n    return 0\n",
+        score=0.9,
+        hypervolume=0.7,
+        generation=12,
+        profile="enterprise",
+    )
     entry = ar.lookup(SOURCE_B)  # same API → hit
     assert entry is not None
     assert entry["code"] == "def process(data, k=32):\n    return 0\n"
@@ -117,8 +123,9 @@ def test_run_evolution_gate_stops_early(monkeypatch, tmp_path) -> None:
     _f3_env(monkeypatch, tmp_path, gate=True, archive=False)
     uast = _write_uast(tmp_path, SOURCE_A)
     res = run_evolution(
-        EvolveConfig(uast_path=uast, generations=40, population=16, seed=42,
-                     output_dir=tmp_path / "out")
+        EvolveConfig(
+            uast_path=uast, generations=40, population=16, seed=42, output_dir=tmp_path / "out"
+        )
     )
     assert res.details["stop_reason"] == "stall"
     assert res.generations < 40
@@ -135,8 +142,9 @@ def test_run_evolution_no_gate_runs_full_and_completes(monkeypatch, tmp_path) ->
     _f3_env(monkeypatch, tmp_path, gate=False, archive=False)
     uast = _write_uast(tmp_path, SOURCE_A)
     res = run_evolution(
-        EvolveConfig(uast_path=uast, generations=12, population=12, seed=42,
-                     output_dir=tmp_path / "out")
+        EvolveConfig(
+            uast_path=uast, generations=12, population=12, seed=42, output_dir=tmp_path / "out"
+        )
     )
     assert res.generations == 12
     assert res.details["stop_reason"] == "completed"
@@ -152,8 +160,9 @@ def test_warm_start_second_run_hits_archive(monkeypatch, tmp_path) -> None:
     uast = _write_uast(tmp_path, SOURCE_A)
 
     r1 = run_evolution(
-        EvolveConfig(uast_path=uast, generations=40, population=16, seed=42,
-                     output_dir=tmp_path / "out1")
+        EvolveConfig(
+            uast_path=uast, generations=40, population=16, seed=42, output_dir=tmp_path / "out1"
+        )
     )
     assert r1.details["warm_start"]["used"] is False
 
@@ -161,8 +170,9 @@ def test_warm_start_second_run_hits_archive(monkeypatch, tmp_path) -> None:
     uast_b = tmp_path / "uast_b.json"
     uast_b.write_text(json.dumps({"source_text": SOURCE_B}), encoding="utf-8")
     r2 = run_evolution(
-        EvolveConfig(uast_path=uast_b, generations=40, population=16, seed=42,
-                     output_dir=tmp_path / "out2")
+        EvolveConfig(
+            uast_path=uast_b, generations=40, population=16, seed=42, output_dir=tmp_path / "out2"
+        )
     )
     ws = r2.details["warm_start"]
     assert ws["used"] is True
@@ -180,12 +190,19 @@ def test_warm_start_disabled_by_flag(monkeypatch, tmp_path) -> None:
     _f3_env(monkeypatch, tmp_path, gate=False, archive=True)
     uast = _write_uast(tmp_path, SOURCE_A)
     r1 = run_evolution(
-        EvolveConfig(uast_path=uast, generations=8, population=10, seed=42,
-                     output_dir=tmp_path / "out1")
+        EvolveConfig(
+            uast_path=uast, generations=8, population=10, seed=42, output_dir=tmp_path / "out1"
+        )
     )
     r2 = run_evolution(
-        EvolveConfig(uast_path=uast, generations=8, population=10, seed=42,
-                     warm_start=False, output_dir=tmp_path / "out2")
+        EvolveConfig(
+            uast_path=uast,
+            generations=8,
+            population=10,
+            seed=42,
+            warm_start=False,
+            output_dir=tmp_path / "out2",
+        )
     )
     assert r1.details["warm_start"]["used"] is False
     assert r2.details["warm_start"]["used"] is False
@@ -197,14 +214,25 @@ def test_roi_report_documents_levers_and_cost(monkeypatch, tmp_path) -> None:
     _f3_env(monkeypatch, tmp_path, gate=True, archive=True)
     uast = _write_uast(tmp_path, SOURCE_A)
     res = run_evolution(
-        EvolveConfig(uast_path=uast, generations=40, population=16, seed=42,
-                     output_dir=tmp_path / "out")
+        EvolveConfig(
+            uast_path=uast, generations=40, population=16, seed=42, output_dir=tmp_path / "out"
+        )
     )
     roi = json.loads((Path(res.checkpoint_dir) / "roi_report.json").read_text())
-    for key in ("profile", "mutation_strategy", "generations_planned",
-                "generations_run", "stop_reason", "stop_generation",
-                "best_score", "final_hypervolume", "cost", "levers",
-                "economic_gate", "warm_start"):
+    for key in (
+        "profile",
+        "mutation_strategy",
+        "generations_planned",
+        "generations_run",
+        "stop_reason",
+        "stop_generation",
+        "best_score",
+        "final_hypervolume",
+        "cost",
+        "levers",
+        "economic_gate",
+        "warm_start",
+    ):
         assert key in roi
     assert roi["cost"]["total_cost_usd"] >= 0.0
     assert roi["levers"]["fase3"]["economic_gate"] is True
@@ -220,8 +248,14 @@ def test_mutation_strategy_auto_resolves_to_ast_without_keys(monkeypatch, tmp_pa
     _f3_env(monkeypatch, tmp_path, gate=False, archive=False)
     uast = _write_uast(tmp_path, SOURCE_A)
     res = run_evolution(
-        EvolveConfig(uast_path=uast, generations=6, population=8, seed=42,
-                     mutation_strategy="auto", output_dir=tmp_path / "out")
+        EvolveConfig(
+            uast_path=uast,
+            generations=6,
+            population=8,
+            seed=42,
+            mutation_strategy="auto",
+            output_dir=tmp_path / "out",
+        )
     )
     roi = json.loads((Path(res.checkpoint_dir) / "roi_report.json").read_text())
     assert roi["strategy_resolved"].startswith("auto→")

@@ -1,0 +1,117 @@
+name: CPU Quality and Evidence
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mutalambda-cpu-quality-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  cpu-quality:
+    name: CPU Python ${{ matrix.python-version }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up uv and Python ${{ matrix.python-version }}
+        uses: astral-sh/setup-uv@v6
+        with:
+          python-version: ${{ matrix.python-version }}
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+
+      - name: Install locked dependencies
+        run: uv sync --locked --extra cli --extra uast --extra dev
+
+      - name: Pytest with coverage and JUnit
+        run: |
+          mkdir -p artifacts/junit artifacts/benchmark artifacts/evidence
+          uv run --locked python -m pytest tests/ --ignore=tests/e2e_tests.py -q \
+            --tb=short \
+            --junitxml=artifacts/junit/pytest-py${{ matrix.python-version }}.xml \
+            --cov=muta_lambda --cov=muta_ext --cov=cli \
+            --cov-report=xml:artifacts/coverage-py${{ matrix.python-version }}.xml \
+            --cov-report=json:artifacts/coverage-py${{ matrix.python-version }}.json
+
+      - name: Fast E2E with JUnit
+        run: |
+          uv run --locked python tests/e2e_tests.py --fast --serial \
+            --junit artifacts/junit/e2e-py${{ matrix.python-version }}.xml
+
+      - name: Reproducible CPU benchmark
+        run: |
+          uv run --locked python bench_phase6.py --generations 5 --population 4 \
+            --islands 2 --reps 3 --parse-iters 20000 --seed 42 \
+            --json artifacts/benchmark/phase6-py${{ matrix.python-version }}.json
+
+      - name: Validate and publish evidence summary
+        if: always()
+        run: |
+          uv run --locked python scripts/evidence_summary.py \
+            --label "CPU quality / Python ${{ matrix.python-version }}" \
+            --junit artifacts/junit/pytest-py${{ matrix.python-version }}.xml \
+            --junit artifacts/junit/e2e-py${{ matrix.python-version }}.xml \
+            --coverage-json artifacts/coverage-py${{ matrix.python-version }}.json \
+            --coverage-xml artifacts/coverage-py${{ matrix.python-version }}.xml \
+            --benchmark artifacts/benchmark/phase6-py${{ matrix.python-version }}.json \
+            --allow-missing \
+            --output artifacts/evidence/summary.json
+
+      - name: Upload evidence artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cpu-quality-evidence-py${{ matrix.python-version }}
+          if-no-files-found: error
+          path: artifacts/
+
+  gpu-benchmark:
+    name: GPU benchmark (skipped — no CUDA runner configured)
+    # Deliberately skipped. No self-hosted CUDA runner is configured for this
+    # repository, and a CPU torch build is not GPU evidence. Enabling this job
+    # requires a separately validated CUDA runner and benchmark.
+    if: ${{ false }}
+    runs-on: [self-hosted, linux, x64, gpu]
+    steps:
+      - run: echo "GPU benchmark is not configured"
+
+  evidence:
+    name: CPU matrix evidence validation
+    needs: cpu-quality
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.11"
+      - name: Download all CPU evidence
+        uses: actions/download-artifact@v4
+        with:
+          pattern: cpu-quality-evidence-py*
+          path: downloaded
+      - name: Validate CPU evidence
+        run: |
+          uv run --no-project python scripts/evidence_summary.py \
+            --aggregate-dir downloaded --fail-on-failures --fail-on-missing \
+            --expected-label "CPU quality / Python 3.10" \
+            --expected-label "CPU quality / Python 3.11" \
+            --expected-label "CPU quality / Python 3.12" \
+            --output downloaded/aggregate.json

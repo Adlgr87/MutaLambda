@@ -13,6 +13,9 @@ from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Set, Tuple
 
 
+from mutalambda_core.code_hash import cached_parse
+
+
 @dataclass(frozen=True)
 class FunctionFingerprint:
     name: str
@@ -77,7 +80,7 @@ def extract_api_fingerprint(code: str) -> APIFingerprint:
     """Build an APIFingerprint from source code."""
     fp = APIFingerprint()
     try:
-        tree = ast.parse(code)
+        tree = cached_parse(code)
     except SyntaxError as exc:
         fp.parse_error = f"syntax_error:{exc}"
         return fp

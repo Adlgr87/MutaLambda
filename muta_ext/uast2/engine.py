@@ -61,9 +61,7 @@ class EngineConfig:
 
     def __post_init__(self) -> None:
         if self.engine not in VALID_ENGINES:
-            raise ValueError(
-                f"uast.engine must be one of {VALID_ENGINES}, got {self.engine!r}"
-            )
+            raise ValueError(f"uast.engine must be one of {VALID_ENGINES}, got {self.engine!r}")
 
     @property
     def use_v2(self) -> bool:
@@ -144,9 +142,7 @@ def resolve_engine_config(
                     "shadow": getattr(config, "uast_shadow", None),
                     "verify": getattr(config, "uast_verify", None),
                     "strict": getattr(config, "uast_strict", None),
-                    "supported_languages": getattr(
-                        config, "uast_supported_languages", None
-                    ),
+                    "supported_languages": getattr(config, "uast_supported_languages", None),
                 }
                 section = {key: value for key, value in section.items() if value is not None}
 

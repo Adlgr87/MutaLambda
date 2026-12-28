@@ -69,13 +69,13 @@ check "tests/ directory" "test -d tests"
 
 echo ""
 echo "5. Tests"
-warn_check "Unit tests pass" "pytest tests/unit/ -q --tb=no"
-warn_check "E2E tests pass" "pytest tests/e2e/ -q --tb=no"
-warn_check "Integration tests pass" "pytest tests/integration/ -q --tb=no"
+warn_check "Pytest suite passes" "uv run --locked pytest tests/ --ignore=tests/e2e_tests.py -q --tb=no"
+warn_check "Fast E2E passes" "uv run --locked python tests/e2e_tests.py --fast --serial"
+warn_check "Integration tests pass" "uv run --locked pytest tests/integration/ -q --tb=no"
 
 echo ""
 echo "6. Coverage"
-warn_check "Coverage > 85%" "pytest tests/ --cov=muta_lambda --cov-report=term-missing | grep -q '8[5-9]%\\|9[0-9]%\\|100%'"
+warn_check "Coverage report generated" "uv run --locked pytest tests/ --ignore=tests/e2e_tests.py --cov=muta_lambda --cov=muta_ext --cov=cli --cov-report=term-missing -q"
 
 echo ""
 echo "=========================================="

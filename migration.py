@@ -18,17 +18,18 @@ from mutalambda_core.models import Individual
 logger = logging.getLogger("MutaLambda")
 
 
-
-
 # Protocol for optional migration_bus components (prevents getattr typos)
 from typing import Protocol
 
+
 class MigrationBusProtocol(Protocol):
     """Protocol for optional migration bus components."""
+
     def register_island(self, island_id: int, island: Any) -> None: ...
     def migrate(self, island_id: int, migrants: List[Any]) -> None: ...
     def operator_bandit(self) -> Any: ...
     def metrics(self) -> Any: ...
+
 
 class MigrationBus:
     """Coordinador de migración entre islas."""

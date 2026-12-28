@@ -11,6 +11,7 @@ Usage:
         --compiler clang++ --backend openai --model agnes-2.5-flash \\
         --generations 14 --islands 3 --population 50 --out benchmarks/results_cpp_keccak.json
 """
+
 from __future__ import annotations
 
 import argparse
@@ -128,7 +129,15 @@ def _time_compile_run(cfg: BenchConfig, workdir: Path) -> float:
     results = []
     for s in range(cfg.samples):
         exe = workdir / f"bench_{s}"
-        cmd = [cfg.compiler, "-std=c++17", "-O3", "-march=native", "-o", str(exe), str(workdir / "harness.cpp")]
+        cmd = [
+            cfg.compiler,
+            "-std=c++17",
+            "-O3",
+            "-march=native",
+            "-o",
+            str(exe),
+            str(workdir / "harness.cpp"),
+        ]
         subprocess.run(cmd, check=True, capture_output=True)
         t0 = time.perf_counter()
         subprocess.run([str(exe)], check=True, capture_output=True)
@@ -166,8 +175,15 @@ def run(cfg: BenchConfig) -> RunResult:
 
     # KAT cross-validation
     kat = subprocess.run(
-        [cfg.compiler, "-std=c++17", "-O3", "-march=native", "-o", str(workdir / "kat"),
-         str(workdir / "harness.cpp")],
+        [
+            cfg.compiler,
+            "-std=c++17",
+            "-O3",
+            "-march=native",
+            "-o",
+            str(workdir / "kat"),
+            str(workdir / "harness.cpp"),
+        ],
         capture_output=True,
     )
     kat_pass = kat.returncode == 0

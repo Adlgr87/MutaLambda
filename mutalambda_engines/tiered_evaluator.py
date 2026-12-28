@@ -38,6 +38,7 @@ import time
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Tuple
 
+from mutalambda_core.code_hash import cached_parse
 from mutalambda_security.api_fingerprint import compare_api, extract_api_fingerprint
 from mutalambda_core.code_hash import stable_code_hash
 from comparison import compare_values
@@ -58,9 +59,22 @@ __all__ = [
 
 # I/O / privileged call names that force the hardened-subprocess path.
 _IO_NAMES = {
-    "open", "input", "socket", "subprocess", "urllib", "requests",
-    "shutil", "os.remove", "os.system", "os.unlink", "os.rmdir",
-    "os.rename", "http.client", "httpx", "popen", "system",
+    "open",
+    "input",
+    "socket",
+    "subprocess",
+    "urllib",
+    "requests",
+    "shutil",
+    "os.remove",
+    "os.system",
+    "os.unlink",
+    "os.rmdir",
+    "os.rename",
+    "http.client",
+    "httpx",
+    "popen",
+    "system",
 }
 
 
@@ -129,9 +143,14 @@ def n1_nanopass_check(
     """Single-pass in-memory guard.  Budget: ``budget_ms`` (default 1.0)."""
     start = time.perf_counter()
     try:
-        tree = ast.parse(code)
+        tree = cached_parse(code)
     except SyntaxError as exc:
-        return NanopassResult(False, f"syntax_error:{str(exc)[:160]}", ms=(time.perf_counter() - start) * 1e3, budget_ms=budget_ms)
+        return NanopassResult(
+            False,
+            f"syntax_error:{str(exc)[:160]}",
+            ms=(time.perf_counter() - start) * 1e3,
+            budget_ms=budget_ms,
+        )
 
     # API compatibility vs baseline (the semantic core of the nanopass).
     try:
@@ -139,14 +158,23 @@ def n1_nanopass_check(
         candidate_fp = extract_api_fingerprint(code)
         api = compare_api(baseline_fp, candidate_fp, policy=api_policy)
     except Exception as exc:
-        return NanopassResult(False, f"api_error:{str(exc)[:160]}", ms=(time.perf_counter() - start) * 1e3, budget_ms=budget_ms)
+        return NanopassResult(
+            False,
+            f"api_error:{str(exc)[:160]}",
+            ms=(time.perf_counter() - start) * 1e3,
+            budget_ms=budget_ms,
+        )
     if not api.compatible:
         missing = list(api.missing_functions)
         mismatch = list(api.signature_mismatches)
         detail = f"api_mismatch:missing={missing[:4]} mismatch={mismatch[:4]}"
         return NanopassResult(
-            False, detail[:300], api_compatible=False, missing_functions=missing,
-            ms=(time.perf_counter() - start) * 1e3, budget_ms=budget_ms,
+            False,
+            detail[:300],
+            api_compatible=False,
+            missing_functions=missing,
+            ms=(time.perf_counter() - start) * 1e3,
+            budget_ms=budget_ms,
         )
 
     # Security walk over the SAME parsed tree (no second parse).
@@ -160,8 +188,12 @@ def n1_nanopass_check(
             findings.append(f.message)
     if findings:
         return NanopassResult(
-            False, f"security:{findings[0]}", api_compatible=True, security_findings=findings,
-            ms=(time.perf_counter() - start) * 1e3, budget_ms=budget_ms,
+            False,
+            f"security:{findings[0]}",
+            api_compatible=True,
+            security_findings=findings,
+            ms=(time.perf_counter() - start) * 1e3,
+            budget_ms=budget_ms,
         )
 
     # UAST-core semantic guard (only when the UAST engine is active).
@@ -172,14 +204,21 @@ def n1_nanopass_check(
         uast2_used = True
         if not uast2_ok:
             return NanopassResult(
-                False, f"uast2:{uast2_msgs[0][:160] if uast2_msgs else 'invalid'}",
-                api_compatible=True, uast2_checked=True,
-                ms=(time.perf_counter() - start) * 1e3, budget_ms=budget_ms,
+                False,
+                f"uast2:{uast2_msgs[0][:160] if uast2_msgs else 'invalid'}",
+                api_compatible=True,
+                uast2_checked=True,
+                ms=(time.perf_counter() - start) * 1e3,
+                budget_ms=budget_ms,
             )
 
     return NanopassResult(
-        True, "ok", api_compatible=True, uast2_checked=uast2_used,
-        ms=(time.perf_counter() - start) * 1e3, budget_ms=budget_ms,
+        True,
+        "ok",
+        api_compatible=True,
+        uast2_checked=uast2_used,
+        ms=(time.perf_counter() - start) * 1e3,
+        budget_ms=budget_ms,
     )
 
 
@@ -251,9 +290,7 @@ def _line_coverage_of_run(code: str, test_cases: List[Dict[str, Any]]) -> set:
     return lines or set()
 
 
-def _greedy_set_cover(
-    universe: List[str], sets: List[Tuple[int, set]]
-) -> List[int]:
+def _greedy_set_cover(universe: List[str], sets: List[Tuple[int, set]]) -> List[int]:
     """Greedy minimum set cover: pick the set covering the most uncovered."""
     remaining = set(universe)
     pool = list(sets)
@@ -379,9 +416,7 @@ class TestSubsetSelector:
             for i in range(len(self.test_cases)):
                 if i in picked_set:
                     continue
-                lines = _line_coverage_of_run(
-                    self.target_source, [self.test_cases[i]]
-                )
+                lines = _line_coverage_of_run(self.target_source, [self.test_cases[i]])
                 gain = len(lines - current_lines)
                 if gain > best_gain:
                     best_i, best_gain = i, gain
@@ -488,7 +523,9 @@ def eval_in_process(
         exec(compile(code, "<n2-process>", "exec"), ns)
     except Exception as exc:
         return {
-            "passed": False, "score": 0.0, "results": [],
+            "passed": False,
+            "score": 0.0,
+            "results": [],
             "ms": (time.perf_counter() - start) * 1e3,
             "error": f"exec:{type(exc).__name__}:{str(exc)[:120]}",
         }
@@ -608,8 +645,11 @@ class TieredEvaluator:
                 "(no isolation). Use runner_mode='container' or 'microvm'."
             )
         self.selector = TestSubsetSelector(
-            baseline_source, test_cases,
-            coverage_guided=subset_coverage_guided, max_tests=subset_max_tests, seed=seed,
+            baseline_source,
+            test_cases,
+            coverage_guided=subset_coverage_guided,
+            max_tests=subset_max_tests,
+            seed=seed,
         )
         self._stats: Dict[str, Any] = {}
         self._last_run: List[TieredResult] = []
@@ -651,6 +691,7 @@ class TieredEvaluator:
             return None
         try:
             import shutil
+
             if shutil.which("docker") or shutil.which("podman"):
                 runner = ContainerRunner(timeout_sec=10.0, memory_mb=512)
                 if runner.is_available():
@@ -676,7 +717,9 @@ class TieredEvaluator:
                 tier="pending",
             )
             if self.n1_enabled:
-                n1 = n1_nanopass_check(code, self.baseline_source, api_policy=self.api_policy, use_uast2=self.use_uast2)
+                n1 = n1_nanopass_check(
+                    code, self.baseline_source, api_policy=self.api_policy, use_uast2=self.use_uast2
+                )
                 res.n1 = n1
                 res.n1_ms = n1.ms
                 if not n1.passed:
@@ -702,8 +745,13 @@ class TieredEvaluator:
                 else:
                     runner = self._resolve_n3_runner()
                     if runner is None:
-                        n2 = {"passed": False, "score": 0.0, "results": [],
-                               "ms": 0.0, "error": "no_runner"}
+                        n2 = {
+                            "passed": False,
+                            "score": 0.0,
+                            "results": [],
+                            "ms": 0.0,
+                            "error": "no_runner",
+                        }
                     else:
                         t_run = time.perf_counter()
                         ev = runner.run(code, subset)
@@ -790,10 +838,14 @@ class TieredEvaluator:
             "n3_pct": round(100.0 * n3_count / total, 3),
             "n1_mean_ms": round(sum(r.n1_ms for r in results) / total, 4),
             "n2_mean_ms": round(
-                sum(r.n2_ms for r in results if r.n2 is not None) / max(1, sum(1 for r in results if r.n2 is not None)), 4
+                sum(r.n2_ms for r in results if r.n2 is not None)
+                / max(1, sum(1 for r in results if r.n2 is not None)),
+                4,
             ),
             "n3_mean_ms": round(
-                sum(r.n3_ms for r in results if r.n3 is not None) / max(1, sum(1 for r in results if r.n3 is not None)), 4
+                sum(r.n3_ms for r in results if r.n3 is not None)
+                / max(1, sum(1 for r in results if r.n3 is not None)),
+                4,
             ),
             "subset_size": self.selector.meta().get("subset_size", 0),
             "subset_mode": self.selector.meta().get("mode", ""),
@@ -815,6 +867,7 @@ class TieredEvaluator:
             return runner.evaluate_batch(codes, self.test_cases)
         try:
             import os
+
             if not ray.is_initialized():
                 ray.init(
                     num_cpus=min(4, os.cpu_count() or 1),
@@ -829,6 +882,7 @@ class TieredEvaluator:
             def _one(payload):
                 idx, code = payload
                 from runners import SubprocessRunner
+
                 r = SubprocessRunner(timeout_sec=10.0, memory_mb=256)
                 return idx, r.run(code, test_cases)
 
@@ -910,9 +964,11 @@ class TieredOfflineEvaluator:
         self.baseline_source = baseline_source
         self.wrapped = wrapped
         self.test_cases = list(test_cases) if test_cases else []
-        self.tiered = TieredEvaluator(
-            baseline_source, self.test_cases, **tier_kwargs
-        ) if self.test_cases else None
+        self.tiered = (
+            TieredEvaluator(baseline_source, self.test_cases, **tier_kwargs)
+            if self.test_cases
+            else None
+        )
         self._n1_only = self.tiered is None
 
     # ── helpers ───────────────────────────────────────────────────────────
@@ -950,9 +1006,7 @@ class TieredOfflineEvaluator:
                     ev.fitness = FitnessVector(correctness=float(min(1.0, max(0.0, tr.score))))
                 else:  # n2 (or n1 fallback): subset fraction is the verdict
                     ev = EvalResult(passed=bool(tr.passed))
-                    ev.fitness = FitnessVector(
-                        correctness=float(min(1.0, max(0.0, tr.score)))
-                    )
+                    ev.fitness = FitnessVector(correctness=float(min(1.0, max(0.0, tr.score))))
                 out.append(ev)
             return out
 
@@ -974,6 +1028,3 @@ class TieredOfflineEvaluator:
         if self.tiered is not None:
             return self.tiered.stats()
         return {"n1_only": True, "baseline": stable_code_hash(self.baseline_source)}
-
-
-

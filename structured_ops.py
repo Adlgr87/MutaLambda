@@ -300,7 +300,11 @@ def _parse_hunks(diff: str) -> List[Tuple[int, List[Tuple[str, str]]]]:
             continue
         if current is None:
             # Loose mode: first +/- line starts an implicit hunk.
-            if raw.startswith(("+", "-")) and not raw.startswith("---") and not raw.startswith("+++"):
+            if (
+                raw.startswith(("+", "-"))
+                and not raw.startswith("---")
+                and not raw.startswith("+++")
+            ):
                 current = []
                 hunks.append((1, current))
             else:
@@ -384,7 +388,9 @@ def apply_unified_diff(source: str, diff: str) -> Optional[str]:
     return result
 
 
-def apply_ops(source: str, ops: List[ProposedOp], *, validate_python: bool = True) -> Tuple[str, List[str], List[str]]:
+def apply_ops(
+    source: str, ops: List[ProposedOp], *, validate_python: bool = True
+) -> Tuple[str, List[str], List[str]]:
     """Apply ops sequentially. Returns (code, applied_locations, failed_locations)."""
     code = source
     applied: List[str] = []

@@ -226,9 +226,7 @@ class TestMutationPipelineIntegration:
 
         result = Pipeline([StructuralVerify(), ParentLinkVerify(), _Negate()]).run(document)
         assert result.ok, [diag.message for diag in result.errors]
-        if_node = next(
-            node for node in document.walk() if type(node).__name__ == "If"
-        )
+        if_node = next(node for node in document.walk() if type(node).__name__ == "If")
         assert type(if_node.condition).__name__ == "UnaryOp"
         assert if_node.condition._parent is if_node
         assert if_node.condition.operand._parent is if_node.condition

@@ -22,7 +22,9 @@ def all_legacy_node_types():
     return [
         legacy.LiteralNode(value=1, type_hint="i64"),
         legacy.Identifier(name="x", qualified="m"),
-        legacy.BinaryOp(left=legacy.Identifier(name="a"), op="+", right=legacy.LiteralNode(value=1)),
+        legacy.BinaryOp(
+            left=legacy.Identifier(name="a"), op="+", right=legacy.LiteralNode(value=1)
+        ),
         legacy.UnaryOp(op="-", operand=legacy.LiteralNode(value=1)),
         legacy.Call(
             func=legacy.Identifier(name="f"),
@@ -76,10 +78,14 @@ def all_legacy_node_types():
         legacy.ExceptClause(exception_type=None, binding=None, body=[]),
         legacy.StructDef(
             name="S",
-            fields=[legacy.FieldDef(name="x", type_annotation=None, default=legacy.LiteralNode(value=1))],
+            fields=[
+                legacy.FieldDef(name="x", type_annotation=None, default=legacy.LiteralNode(value=1))
+            ],
             methods=[legacy.Function(name=legacy.Identifier(name="m"))],
         ),
-        legacy.FieldDef(name="x", type_annotation=legacy.TypeAnnotation(type_name="int"), default=None),
+        legacy.FieldDef(
+            name="x", type_annotation=legacy.TypeAnnotation(type_name="int"), default=None
+        ),
         legacy.TypeAnnotation(
             type_name="Vec",
             generic_args=[legacy.TypeAnnotation(type_name="i64")],
@@ -87,9 +93,14 @@ def all_legacy_node_types():
             is_mutable=True,
         ),
         legacy.MatchArm(
-            pattern=legacy.Identifier(name="p"), guard=legacy.Identifier(name="g"), body=[legacy.Break()]
+            pattern=legacy.Identifier(name="p"),
+            guard=legacy.Identifier(name="g"),
+            body=[legacy.Break()],
         ),
-        legacy.Match(subject=legacy.Identifier(name="s"), arms=[legacy.MatchArm(pattern=legacy.Identifier(name="p"))]),
+        legacy.Match(
+            subject=legacy.Identifier(name="s"),
+            arms=[legacy.MatchArm(pattern=legacy.Identifier(name="p"))],
+        ),
         legacy.Reference(target=legacy.Identifier(name="x"), is_mutable=True),
     ]
 
@@ -113,9 +124,7 @@ class TestLegacyToV2:
 
     def test_document_conversion(self):
         converted = legacy_to_v2(
-            legacy.CoreUAST(
-                body=[legacy.Break()], language="rust", metadata={"k": 1}
-            )
+            legacy.CoreUAST(body=[legacy.Break()], language="rust", metadata={"k": 1})
         )
         assert isinstance(converted, v2.CoreUAST)
         assert converted.language == "rust" and converted.metadata == {"k": 1}

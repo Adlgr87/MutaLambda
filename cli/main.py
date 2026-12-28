@@ -75,7 +75,9 @@ class MutaLambdaCLI:
 
         if uast_overrides:
             section = self.current_config.setdefault("uast", {}) or {}
-            section.update({key: value for key, value in uast_overrides.items() if value is not None})
+            section.update(
+                {key: value for key, value in uast_overrides.items() if value is not None}
+            )
             self.current_config["uast"] = section
 
         # Inject Scientific Validation Layer (opt-in) configuration.

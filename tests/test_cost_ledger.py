@@ -39,7 +39,9 @@ def _clean(monkeypatch):
 
 def test_log_llm_totals():
     ledger = CostLedger(enabled=True, gpu_hour_usd=0.5)
-    ledger.log_llm(prompt_tokens=100, completion_tokens=50, cost_usd=0.001, model="m", backend="ollama")
+    ledger.log_llm(
+        prompt_tokens=100, completion_tokens=50, cost_usd=0.001, model="m", backend="ollama"
+    )
     ledger.log_llm(prompt_tokens=400, completion_tokens=100, cost_usd=0.004)
     t = ledger.totals()
     assert t["llm"]["calls"] == 2
@@ -178,9 +180,7 @@ def test_llm_batch_feeds_ledger(monkeypatch):
     reset_cost_ledger()
     monkeypatch.setenv("OPENAI_API_KEY", "sk-test-ledger")
     backend = LLMBackend(backend="openai", model="gpt-4o-mini", timeout_sec=1.0)
-    monkeypatch.setattr(
-        backend, "_single_request", lambda p: "def g():\n    return 2\n"
-    )
+    monkeypatch.setattr(backend, "_single_request", lambda p: "def g():\n    return 2\n")
     backend.generate_batch(["p1", "p2", "p3"])
     entries = [e for e in get_cost_ledger().entries() if e["kind"] == "llm"]
     assert len(entries) == 3
@@ -238,9 +238,7 @@ def test_evaluation_service_feeds_ledger(tmp_path: Path):
     )
     try:
         service.evaluate_batch(["def f(x):\n    return x + 1\n"])
-        entries = [
-            e for e in get_cost_ledger().entries() if e["kind"] == "eval"
-        ]
+        entries = [e for e in get_cost_ledger().entries() if e["kind"] == "eval"]
         assert any(e["eval_kind"] == "sandbox_eval" for e in entries)
         entry = next(e for e in entries if e["eval_kind"] == "sandbox_eval")
         assert entry["seconds"] >= 0.0

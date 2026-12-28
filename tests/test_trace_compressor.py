@@ -56,9 +56,7 @@ class TestCompressorDirect:
         assert r.text.count("step") <= 10
 
     def test_json_compression(self):
-        payload = json.dumps(
-            {"items": [{"level": "INFO", "msg": f"row {i}"} for i in range(120)]}
-        )
+        payload = json.dumps({"items": [{"level": "INFO", "msg": f"row {i}"} for i in range(120)]})
         c = TraceCompressor()
         r = c.compress(payload)
         assert r.method in {"headroom_json", "builtin", "passthrough"}
@@ -121,8 +119,6 @@ def test_ledger_event_on_compression(monkeypatch):
     monkeypatch.setenv("MUTALAMBDA_OPT_HEADROOM__SMART_CRUSHER__ENABLED", "1")
     cl.reset_cost_ledger()
     compress_for_llm(LOG_80_LINES)
-    events = [
-        e for e in cl.get_cost_ledger().entries() if e["kind"] == "event"
-    ]
+    events = [e for e in cl.get_cost_ledger().entries() if e["kind"] == "event"]
     assert any(e["event_kind"] == "trace_compressed" for e in events)
     cl.reset_cost_ledger()

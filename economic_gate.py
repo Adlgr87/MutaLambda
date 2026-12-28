@@ -140,8 +140,11 @@ def hypervolume(
         for b in pts:
             if b is a:
                 continue
-            if b[0] >= a[0] and b[1] >= a[1] and b[2] >= a[2] and (
-                b[0] > a[0] or b[1] > a[1] or b[2] > a[2]
+            if (
+                b[0] >= a[0]
+                and b[1] >= a[1]
+                and b[2] >= a[2]
+                and (b[0] > a[0] or b[1] > a[1] or b[2] > a[2])
             ):
                 dominated = True
                 break

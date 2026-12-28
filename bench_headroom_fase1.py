@@ -67,9 +67,7 @@ def _applicable_diff(code: str) -> str:
     old = "".join(f"-    total = total + acc{i}\n" for i in range(10, 60))
     return (
         "@@ -124,52 +124,3 @@\n"
-        "     total = 0\n"
-        + old
-        + "+    total = (acc10 + acc31 + acc52) * 50\n"
+        "     total = 0\n" + old + "+    total = (acc10 + acc31 + acc52) * 50\n"
         "     return total\n"
     )
 

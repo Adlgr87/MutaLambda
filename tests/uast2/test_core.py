@@ -103,7 +103,11 @@ class TestTraversal:
         children = list(node.iter_child_nodes())
         assert [type(child).__name__ for child in children] == ["Identifier", "Break", "Return"]
         slots = [(type(child).__name__, slot) for child, slot in node.iter_child_slots()]
-        assert slots == [("Identifier", "condition"), ("Break", ("then_body", 0)), ("Return", ("then_body", 1))]
+        assert slots == [
+            ("Identifier", "condition"),
+            ("Break", ("then_body", 0)),
+            ("Return", ("then_body", 1)),
+        ]
 
     def test_walk_and_node_count(self):
         document = self.make_tree()
@@ -128,11 +132,7 @@ class TestEditing:
 
     def test_replace_updates_parent_and_slot(self):
         document = v2.CoreUAST(
-            body=[
-                v2.Assign(
-                    target=v2.Identifier(name="x"), value=v2.LiteralNode(value=1)
-                )
-            ]
+            body=[v2.Assign(target=v2.Identifier(name="x"), value=v2.LiteralNode(value=1))]
         )
         document.prepare()
         old = document.body[0].value
@@ -166,9 +166,7 @@ class TestEditing:
         assert document.remove(v2.Break()) is False
 
     def test_sibling_list_of_nested_node(self):
-        function = v2.Function(
-            name=v2.Identifier(name="f"), body=[v2.Break(), v2.Break()]
-        )
+        function = v2.Function(name=v2.Identifier(name="f"), body=[v2.Break(), v2.Break()])
         document = v2.CoreUAST(body=[function])
         document.prepare()
         assert function.body[0].sibling_list() is function.body

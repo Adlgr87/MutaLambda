@@ -32,30 +32,99 @@ on:
         required: false
         default: "20"
 
+permissions:
+  contents: read
+
+concurrency:
+  group: mutalambda-optimization-${{ github.ref }}
+  cancel-in-progress: true
+
 env:
   # Cache key = source content hash + UAST schema version (never just commit sha).
   UAST_SCHEMA_VERSION: "1"
 
 jobs:
+  quality:
+    name: Quality evidence gate
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up uv and Python
+        uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.11"
+          enable-cache: true
+          cache-dependency-glob: uv.lock
+
+      - name: Install locked dependencies
+        run: uv sync --locked --extra cli --extra uast --extra dev
+
+      - name: Pytest with coverage and JUnit
+        run: |
+          mkdir -p artifacts/junit artifacts/benchmark artifacts/evidence
+          uv run --locked python -m pytest tests/ --ignore=tests/e2e_tests.py -q \
+            --tb=short --junitxml=artifacts/junit/pytest.xml \
+            --cov=muta_lambda --cov=muta_ext --cov=cli \
+            --cov-report=xml:artifacts/coverage.xml \
+            --cov-report=json:artifacts/coverage.json
+
+      - name: Fast E2E with JUnit
+        run: |
+          uv run --locked python tests/e2e_tests.py --fast --serial \
+            --junit artifacts/junit/e2e.xml
+
+      - name: Reproducible CPU benchmark
+        run: |
+          uv run --locked python bench_phase6.py --generations 5 --population 4 \
+            --islands 2 --reps 3 --parse-iters 20000 --seed 42 \
+            --json artifacts/benchmark/phase6.json
+
+      - name: Validate and publish evidence summary
+        if: always()
+        run: |
+          uv run --locked python scripts/evidence_summary.py \
+            --label "Optimization pipeline quality" \
+            --junit artifacts/junit/pytest.xml \
+            --junit artifacts/junit/e2e.xml \
+            --coverage-json artifacts/coverage.json \
+            --coverage-xml artifacts/coverage.xml \
+            --benchmark artifacts/benchmark/phase6.json \
+            --allow-missing \
+            --output artifacts/evidence/summary.json
+
+      - name: Upload quality evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: optimization-quality-evidence
+          if-no-files-found: error
+          path: artifacts/
+
   fingerprint:
     name: Phase 1 — Fingerprint
+    needs: quality
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     outputs:
       source_hash: ${{ steps.hash.outputs.source_hash }}
       cache_key: ${{ steps.hash.outputs.cache_key }}
     steps:
       - uses: actions/checkout@v4
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - name: Set up uv and Python
+        uses: astral-sh/setup-uv@v6
         with:
           python-version: "3.11"
+          enable-cache: true
+          cache-dependency-glob: uv.lock
 
-      - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
-          pip install -e ".[cli,uast]"
+      - name: Install locked dependencies
+        run: uv sync --locked --extra cli --extra uast
+
+      - name: Use locked environment
+        run: echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
 
       - name: Compute source fingerprint
         id: hash
@@ -81,6 +150,7 @@ jobs:
           head -c 500 /tmp/uast.json
 
       - name: Upload UAST artefact
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: uast-artefact
@@ -93,16 +163,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - name: Set up uv and Python
+        uses: astral-sh/setup-uv@v6
         with:
           python-version: "3.11"
+          enable-cache: true
+          cache-dependency-glob: uv.lock
 
-      - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
-          pip install -e ".[cli,uast]"
+      - name: Install locked dependencies
+        run: uv sync --locked --extra cli --extra uast
+
+      - name: Use locked environment
+        run: echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
 
       - name: Download UAST artefact
         uses: actions/download-artifact@v4
@@ -141,6 +213,7 @@ jobs:
           PY
 
       - name: Upload baseline artefact
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: baseline-artefact
@@ -153,16 +226,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - name: Set up uv and Python
+        uses: astral-sh/setup-uv@v6
         with:
           python-version: "3.11"
+          enable-cache: true
+          cache-dependency-glob: uv.lock
 
-      - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
-          pip install -e ".[cli,uast]"
+      - name: Install locked dependencies
+        run: uv sync --locked --extra cli --extra uast
+
+      - name: Use locked environment
+        run: echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
 
       - name: Download UAST artefact
         uses: actions/download-artifact@v4
@@ -191,6 +266,7 @@ jobs:
           cp "$BEST/fitness_report.json" artefacts/fitness_report.json
 
       - name: Upload optimized artefacts
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: optimized-artefact
@@ -205,16 +281,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - name: Set up uv and Python
+        uses: astral-sh/setup-uv@v6
         with:
           python-version: "3.11"
+          enable-cache: true
+          cache-dependency-glob: uv.lock
 
-      - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
-          pip install -e ".[cli,uast]"
+      - name: Install locked dependencies
+        run: uv sync --locked --extra cli --extra uast
+
+      - name: Use locked environment
+        run: echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
 
       - name: Download optimized artefact
         uses: actions/download-artifact@v4
@@ -260,6 +338,7 @@ jobs:
           PY
 
       - name: Upload verification artefacts
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: verification-artefact
@@ -275,17 +354,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - name: Set up uv and Python
+        uses: astral-sh/setup-uv@v6
         with:
           python-version: "3.11"
+          enable-cache: true
+          cache-dependency-glob: uv.lock
 
-      - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
-          pip install -e ".[cli,uast]"
-          pip install scipy
+      - name: Install locked dependencies
+        run: uv sync --locked --extra cli --extra uast
+
+      - name: Use locked environment
+        run: echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
 
       - name: Download artefacts
         uses: actions/download-artifact@v4
@@ -299,7 +379,7 @@ jobs:
 
       - name: Run comparison with Mann-Whitney U
         run: |
-          python - <<'PY'
+          uv run --locked --with scipy==1.17.1 python - <<'PY'
           import json
           from pathlib import Path
           from benchmarking import BenchmarkConfig, run_callable_benchmark
@@ -353,6 +433,7 @@ jobs:
             --threshold-metric latency_p50
 
       - name: Upload comparison artefact
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: comparison-artefact
@@ -365,16 +446,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - name: Set up uv and Python
+        uses: astral-sh/setup-uv@v6
         with:
           python-version: "3.11"
+          enable-cache: true
+          cache-dependency-glob: uv.lock
 
-      - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
-          pip install -e ".[cli,uast]"
+      - name: Install locked dependencies
+        run: uv sync --locked --extra cli --extra uast
+
+      - name: Use locked environment
+        run: echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
 
       - name: Download artefacts
         uses: actions/download-artifact@v4
@@ -446,6 +529,7 @@ jobs:
           PY
 
       - name: Upload explainability artefacts
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: explainability-artefact
@@ -460,16 +544,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - name: Set up uv and Python
+        uses: astral-sh/setup-uv@v6
         with:
           python-version: "3.11"
+          enable-cache: true
+          cache-dependency-glob: uv.lock
 
-      - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
-          pip install -e ".[cli,uast]"
+      - name: Install locked dependencies
+        run: uv sync --locked --extra cli --extra uast
+
+      - name: Use locked environment
+        run: echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
 
       - name: Download artefacts
         uses: actions/download-artifact@v4
@@ -490,26 +576,31 @@ jobs:
           cat /tmp/certificate.json
 
       - name: Upload certificate artefact
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: certificate-artefact
           path: /tmp/certificate.json
 
-      - name: Optional webhook notification
-        if: ${{ env.MUTALAMBDA_WEBHOOK_URL != '' }}
-        env:
-          MUTALAMBDA_WEBHOOK_URL: ${{ env.MUTALAMBDA_WEBHOOK_URL }}
-        continue-on-error: true
+  evidence:
+    name: Final evidence validation
+    needs: [quality, fingerprint, baseline, evolve, verify, compare, explain, certify]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.11"
+      - name: Download quality evidence
+        uses: actions/download-artifact@v4
+        with:
+          name: optimization-quality-evidence
+          path: downloaded
+      - name: Validate quality evidence
         run: |
-          python - <<'PY'
-          import json, os, urllib.request
-          from pathlib import Path
-          cert = json.loads(Path("/tmp/certificate.json").read_text())
-          payload = {"event": "optimization_complete", "certificate": cert}
-          req = urllib.request.Request(
-              os.environ["MUTALAMBDA_WEBHOOK_URL"],
-              data=json.dumps(payload).encode(),
-              headers={"Content-Type": "application/json"},
-          )
-          urllib.request.urlopen(req, timeout=30).read()
-          PY
+          uv run --no-project python scripts/evidence_summary.py \
+            --aggregate-dir downloaded --fail-on-failures --fail-on-missing \
+            --output downloaded/aggregate.json

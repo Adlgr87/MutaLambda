@@ -91,7 +91,12 @@ TESTS = [
     {"function": "norm", "args": [[]], "expected": 0.0, "comparison": "equal"},
     {"function": "smooth", "args": [[1, 2, 3], 3], "expected": [2.0], "comparison": "equal"},
     {"function": "smooth", "args": [[2, 4], 2], "expected": [3.0], "comparison": "equal"},
-    {"function": "smooth", "args": [[1, 1, 1, 1], 2], "expected": [1.0, 1.0], "comparison": "equal"},
+    {
+        "function": "smooth",
+        "args": [[1, 1, 1, 1], 2],
+        "expected": [1.0, 1.0],
+        "comparison": "equal",
+    },
     {"function": "process", "args": [[1, 2, 3], 3], "expected": None, "comparison": "equal"},
     {"function": "process", "args": [[], 4], "expected": None, "comparison": "equal"},
     {"function": "process", "args": [[0.5, 0.5, 0.5], 2], "expected": None, "comparison": "equal"},
@@ -113,11 +118,13 @@ def _compute_expected() -> None:
 def _mutant(index: int, rng: random.Random) -> tuple[str, str]:
     """Return (code, label).  Labels: correct|wrong|api_break|syntax|io."""
     kind = (
-        "correct" if index < 80
-        else "api_break" if index < 95
-        else "syntax" if index < 105
-        else "wrong" if index < 115
-        else "io"
+        "correct"
+        if index < 80
+        else (
+            "api_break"
+            if index < 95
+            else "syntax" if index < 105 else "wrong" if index < 115 else "io"
+        )
     )
     code = TARGET
     if kind == "api_break":
@@ -126,21 +133,25 @@ def _mutant(index: int, rng: random.Random) -> tuple[str, str]:
         code = code.replace("def clip", "def clip(", 1)
     elif kind == "wrong":
         # perturb one sqrt-summand → real behavioural change
-        code = code.replace("total = total + data[i] * data[i]",
-                            "total = total + data[i] * data[i] + 1")
+        code = code.replace(
+            "total = total + data[i] * data[i]", "total = total + data[i] * data[i] + 1"
+        )
     elif kind == "io":
-        code = code.replace('"""Signal helpers (deterministic reference)."""\n',
-                            '"""Signal helpers (deterministic reference)."""\nimport os\n')
+        code = code.replace(
+            '"""Signal helpers (deterministic reference)."""\n',
+            '"""Signal helpers (deterministic reference)."""\nimport os\n',
+        )
     else:
         r = rng.random()
         if r < 0.30:
-            code = code.replace("total = total + data[i] * data[i]",
-                                "total += data[i] * data[i]")
+            code = code.replace("total = total + data[i] * data[i]", "total += data[i] * data[i]")
         elif r < 0.55:
             code = code.replace("s = s + chunk[j]", "s += chunk[j]")
         elif r < 0.70:
-            code = code.replace("    return clip(v + m[0] if m else v, 0.0, 1e9)",
-                                "    result = v + m[0] if m else v\n    return clip(result, 0.0, 1e9)")
+            code = code.replace(
+                "    return clip(v + m[0] if m else v, 0.0, 1e9)",
+                "    result = v + m[0] if m else v\n    return clip(result, 0.0, 1e9)",
+            )
         elif r < 0.85:
             code = code + "\n# deterministic variant " + str(index) + "\n"
         else:
@@ -164,10 +175,12 @@ def run_before(codes: list[str]) -> dict:
         ev = runner.run(code, TESTS)
         per_mutant.append((time.perf_counter() - t1) * 1e3)
         m = ev.metrics or {}
-        results.append({
-            "passed": bool(ev.passed),
-            "score": float(m.get("correctness", 0.0)),
-        })
+        results.append(
+            {
+                "passed": bool(ev.passed),
+                "score": float(m.get("correctness", 0.0)),
+            }
+        )
     wall = time.perf_counter() - t0
     return {
         "wall_ms": wall * 1e3,
@@ -183,7 +196,8 @@ def run_after(codes: list[str]) -> dict:
     from mutalambda_engines.tiered_evaluator import TieredEvaluator
 
     te = TieredEvaluator(
-        TARGET, TESTS,
+        TARGET,
+        TESTS,
         sandbox_top_pct=SANDBOX_TOP_PCT,
         subset_coverage_guided=True,
         n2_timeout_sec=5.0,
@@ -198,8 +212,14 @@ def run_after(codes: list[str]) -> dict:
         "per_mutant_ms": wall * 1e3 / len(codes),
         "full_sandbox_evals": n3_count,
         "results": [
-            {"passed": bool(r.passed), "score": float(r.score), "tier": r.tier,
-             "n1_ms": r.n1_ms, "n2_ms": r.n2_ms, "n3_ms": r.n3_ms}
+            {
+                "passed": bool(r.passed),
+                "score": float(r.score),
+                "tier": r.tier,
+                "n1_ms": r.n1_ms,
+                "n2_ms": r.n2_ms,
+                "n3_ms": r.n3_ms,
+            }
             for r in results
         ],
         "usd_est": n3_count * USD_PER_FULL_EVAL,
@@ -235,9 +255,7 @@ def main() -> int:
 
     fp_before = sum(1 for i in correct_idx if not before["results"][i]["passed"])
     fp_after = sum(1 for i in correct_idx if not after["results"][i]["passed"])
-    n1_fp = sum(
-        1 for i in correct_idx if after["results"][i]["tier"] == "n1_reject"
-    )
+    n1_fp = sum(1 for i in correct_idx if after["results"][i]["tier"] == "n1_reject")
     wrong_caught_before = sum(1 for i in wrong_idx if not before["results"][i]["passed"])
     wrong_caught_after = sum(1 for i in wrong_idx if not after["results"][i]["passed"])
 
@@ -291,8 +309,12 @@ def main() -> int:
             "usd_saved_est": round(before["usd_est"] - after["usd_est"], 6),
         },
         "honesty": {
-            "wrong_answer_detection_before_pct": round(100.0 * wrong_caught_before / max(1, len(wrong_idx)), 2),
-            "wrong_answer_detection_after_pct": round(100.0 * wrong_caught_after / max(1, len(wrong_idx)), 2),
+            "wrong_answer_detection_before_pct": round(
+                100.0 * wrong_caught_before / max(1, len(wrong_idx)), 2
+            ),
+            "wrong_answer_detection_after_pct": round(
+                100.0 * wrong_caught_after / max(1, len(wrong_idx)), 2
+            ),
         },
         "gates": gates,
     }
@@ -333,17 +355,29 @@ def main() -> int:
     # ── console report ─────────────────────────────────────────────────────
     print()
     print(f"  {'metric':34s} {'BEFORE':>14s} {'AFTER':>14s} {'Δ':>12s}")
-    print(f"  {'wall time (ms)':34s} {before['wall_ms']:14.1f} {after['wall_ms']:14.1f} {100*(1-after['wall_ms']/before['wall_ms']):11.1f}%")
-    print(f"  {'ms / mutant':34s} {before['per_mutant_ms']:14.2f} {after['per_mutant_ms']:14.2f} {100*(1-after['per_mutant_ms']/before['per_mutant_ms']):11.1f}%")
-    print(f"  {'full sandbox evals':34s} {before['full_sandbox_evals']:14d} {n3_count:14d} {before['full_sandbox_evals']-n3_count:12d}")
-    print(f"  {'correct candidates rejected':34s} {fp_before:14d} {fp_after:14d} {fp_before-fp_after:12d}")
-    print(f"  {'wrong answers caught (honesty)':34s} "
-          f"{100*wrong_caught_before/max(1,len(wrong_idx)):13.1f}% "
-          f"{100*wrong_caught_after/max(1,len(wrong_idx)):13.1f}%")
+    print(
+        f"  {'wall time (ms)':34s} {before['wall_ms']:14.1f} {after['wall_ms']:14.1f} {100*(1-after['wall_ms']/before['wall_ms']):11.1f}%"
+    )
+    print(
+        f"  {'ms / mutant':34s} {before['per_mutant_ms']:14.2f} {after['per_mutant_ms']:14.2f} {100*(1-after['per_mutant_ms']/before['per_mutant_ms']):11.1f}%"
+    )
+    print(
+        f"  {'full sandbox evals':34s} {before['full_sandbox_evals']:14d} {n3_count:14d} {before['full_sandbox_evals']-n3_count:12d}"
+    )
+    print(
+        f"  {'correct candidates rejected':34s} {fp_before:14d} {fp_after:14d} {fp_before-fp_after:12d}"
+    )
+    print(
+        f"  {'wrong answers caught (honesty)':34s} "
+        f"{100*wrong_caught_before/max(1,len(wrong_idx)):13.1f}% "
+        f"{100*wrong_caught_after/max(1,len(wrong_idx)):13.1f}%"
+    )
     print()
     print(f"  tier breakdown: {report['after']['tier_breakdown']}")
-    print(f"  N1 mean: {n1_mean:.3f} ms | N2 mean: {st['n2_mean_ms']:.2f} ms | "
-          f"N3 mean: {st['n3_mean_ms']:.0f} ms | subset: {st['subset_size']}/{len(TESTS)} tests ({st['subset_mode']})")
+    print(
+        f"  N1 mean: {n1_mean:.3f} ms | N2 mean: {st['n2_mean_ms']:.2f} ms | "
+        f"N3 mean: {st['n3_mean_ms']:.0f} ms | subset: {st['subset_size']}/{len(TESTS)} tests ({st['subset_mode']})"
+    )
     print()
     for gate, ok in gates.items():
         print(f"  gate {gate}: {'PASS' if ok else 'FAIL'}")

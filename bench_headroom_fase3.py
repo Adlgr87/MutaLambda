@@ -47,30 +47,30 @@ GENS = 40
 
 # ── workload: two similar functions (same API + contract) ──────────────────
 
-A_SRC = '''def process(data, k=32):
+A_SRC = """def process(data, k=32):
     total = 0
     for i in range(len(data)):
         total = total + data[i] * 2
     return total
-'''
+"""
 
 # Same public API, same input/output contract, different starting style.
-B_SRC = '''def process(data, k=32):
+B_SRC = """def process(data, k=32):
     total = 0
     i = 0
     while i < len(data):
         total = total + data[i] * 2
         i = i + 1
     return total
-'''
+"""
 
 # Different behaviour (different constant): archive code is NOT valid for it.
-C_SRC = '''def process(data, k=32):
+C_SRC = """def process(data, k=32):
     total = 0
     for i in range(len(data)):
         total = total + data[i] * 3
     return total
-'''
+"""
 
 # Modelled LLM simplification move (deterministic): loop accumulation ->
 # generator sum.  This is what the bandit-driven LLM arm would emit.
@@ -118,8 +118,9 @@ def gate_a(tmp: Path) -> dict:
     reset_optimization_flags()
     t0 = time.perf_counter()
     base = run_evolution(
-        EvolveConfig(uast_path=uast, generations=GENS, population=16, seed=SEED,
-                     output_dir=tmp / "ga_base")
+        EvolveConfig(
+            uast_path=uast, generations=GENS, population=16, seed=SEED, output_dir=tmp / "ga_base"
+        )
     )
     base_wall = time.perf_counter() - t0
     base_roi = json.loads((Path(base.checkpoint_dir) / "roi_report.json").read_text())
@@ -128,8 +129,9 @@ def gate_a(tmp: Path) -> dict:
     reset_optimization_flags()
     t0 = time.perf_counter()
     opt = run_evolution(
-        EvolveConfig(uast_path=uast, generations=GENS, population=16, seed=SEED,
-                     output_dir=tmp / "ga_opt")
+        EvolveConfig(
+            uast_path=uast, generations=GENS, population=16, seed=SEED, output_dir=tmp / "ga_opt"
+        )
     )
     opt_wall = time.perf_counter() - t0
     opt_roi = json.loads((Path(opt.checkpoint_dir) / "roi_report.json").read_text())
@@ -151,8 +153,10 @@ def gate_a(tmp: Path) -> dict:
             "wall_ms": round(opt_wall * 1e3, 1),
             "stop_reason": opt.details["stop_reason"],
             "stop_generation": opt.details["stop_generation"],
-            "gate": {k: opt_roi["economic_gate"][k]
-                     for k in ("stop_reason", "stopped_at_generation", "final_hypervolume")},
+            "gate": {
+                k: opt_roi["economic_gate"][k]
+                for k in ("stop_reason", "stopped_at_generation", "final_hypervolume")
+            },
         },
         "hv_loss_pct": round(100.0 * (1.0 - hv_opt / hv_base), 3) if hv_base else None,
         "gens_saved": base.generations - opt.generations,
@@ -169,8 +173,15 @@ def _simplify(code: str, opt: str) -> str:
     return code
 
 
-def _search(source: str, opt: str, archive=None, population: int = 12,
-            generations: int = GENS, seed: int = SEED, tests=None) -> dict:
+def _search(
+    source: str,
+    opt: str,
+    archive=None,
+    population: int = 12,
+    generations: int = GENS,
+    seed: int = SEED,
+    tests=None,
+) -> dict:
     """Deterministic test-based search with REAL subprocess evaluation.
 
     fitness = correctness (all tests) + parsimony bonus.  The simplification
@@ -239,8 +250,12 @@ def _search(source: str, opt: str, archive=None, population: int = 12,
 
     final = trajectory[-1] if trajectory else 0.0
     g99 = next((i + 1 for i, v in enumerate(trajectory) if v >= final * 0.99), generations)
-    return {"gens_to_99": g99, "final": round(final, 6), "warm_used": warm_used,
-            "trajectory_first10": [round(v, 5) for v in trajectory[:10]]}
+    return {
+        "gens_to_99": g99,
+        "final": round(final, 6),
+        "warm_used": warm_used,
+        "trajectory_first10": [round(v, 5) for v in trajectory[:10]],
+    }
 
 
 def gate_b(tmp: Path) -> dict:
@@ -272,7 +287,8 @@ def gate_b(tmp: Path) -> dict:
         "warm_C_different_contract": warm_c,
         "reduction_pct": (
             round(100.0 * (1.0 - warm_b["gens_to_99"] / cold_b["gens_to_99"]), 2)
-            if cold_b["gens_to_99"] else None
+            if cold_b["gens_to_99"]
+            else None
         ),
     }
 
@@ -306,9 +322,7 @@ def gate_c(gens_base: int, gens_opt: int) -> dict:
     eval_after = GENS * evals_per_gen * EVAL_USD * f2["time_ratio"]
 
     total_before = llm_before_40g + eval_before
-    total_after = (
-        llm_after_40g * (gens_opt / GENS) + eval_after * (gens_opt / GENS)
-    )
+    total_after = llm_after_40g * (gens_opt / GENS) + eval_after * (gens_opt / GENS)
     return {
         "model": "cumulative measured levers (F1 LLM + F2 eval + F3 generations)",
         "llm_before_40gens_usd": round(llm_before_40g, 6),
@@ -338,12 +352,14 @@ def main() -> int:
 
     gates = {
         "early_stop_hv_loss_le_2pct": (
-            a["hv_loss_pct"] is not None and a["hv_loss_pct"] <= 2.0
+            a["hv_loss_pct"] is not None
+            and a["hv_loss_pct"] <= 2.0
             and a["optimized"]["generations"] < a["baseline"]["generations"]
         ),
         "early_stop_triggered": a["optimized"]["stop_reason"] == "stall",
         "warmstart_gens_minus_30pct": (
-            b["reduction_pct"] is not None and b["reduction_pct"] >= 30.0
+            b["reduction_pct"] is not None
+            and b["reduction_pct"] >= 30.0
             and b["warm_B"]["warm_used"] is True
         ),
         "total_cost_minus_60pct": c["reduction_pct"] >= 60.0,
@@ -409,16 +425,24 @@ def main() -> int:
     print()
     oa = a["optimized"]
     ob = a["baseline"]
-    print(f"  [A] early stop: gens {ob['generations']} -> {oa['generations']} "
-          f"({oa['stop_reason']} @gen {oa['stop_generation']}), "
-          f"HV loss {a['hv_loss_pct']}%")
-    print(f"  [B] warm-start: cold_B {b['cold_B']['gens_to_99']} gens -> "
-          f"warm_B {b['warm_B']['gens_to_99']} gens ({b['reduction_pct']}% less), "
-          f"warm used archive: {b['warm_B']['warm_used']}")
-    print(f"      (different-contract control: cold_C {b['cold_C_different_contract']['gens_to_99']} vs "
-          f"warm_C {b['warm_C_different_contract']['gens_to_99']} — archive invalid there)")
-    print(f"  [C] total cost: ${c['total_before_usd']:.6f} -> ${c['total_after_usd']:.6f} "
-          f"({c['reduction_pct']}% less)")
+    print(
+        f"  [A] early stop: gens {ob['generations']} -> {oa['generations']} "
+        f"({oa['stop_reason']} @gen {oa['stop_generation']}), "
+        f"HV loss {a['hv_loss_pct']}%"
+    )
+    print(
+        f"  [B] warm-start: cold_B {b['cold_B']['gens_to_99']} gens -> "
+        f"warm_B {b['warm_B']['gens_to_99']} gens ({b['reduction_pct']}% less), "
+        f"warm used archive: {b['warm_B']['warm_used']}"
+    )
+    print(
+        f"      (different-contract control: cold_C {b['cold_C_different_contract']['gens_to_99']} vs "
+        f"warm_C {b['warm_C_different_contract']['gens_to_99']} — archive invalid there)"
+    )
+    print(
+        f"  [C] total cost: ${c['total_before_usd']:.6f} -> ${c['total_after_usd']:.6f} "
+        f"({c['reduction_pct']}% less)"
+    )
     print()
     for g, ok in gates.items():
         print(f"  gate {g}: {'PASS' if ok else 'FAIL'}")

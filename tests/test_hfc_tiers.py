@@ -382,9 +382,7 @@ def test_factory_offspring_skip_evaluation_uses_parent_fitness():
 
     # The engine evaluates raw (unstripped) code; the mock must accept it so
     # the parent keeps a real (evaluated) fitness for the clones to inherit.
-    evaluator = _CountingEvaluator(
-        functional_codes={parent_code, parent_code.strip()}
-    )
+    evaluator = _CountingEvaluator(functional_codes={parent_code, parent_code.strip()})
 
     snapshot = engine.step(
         llm_fn=lambda _prompt: parent_code,
@@ -529,9 +527,7 @@ def test_hfc_evaluate_reads_evaluator_cache_stats_for_telemetry(monkeypatch):
     # Force the deterministic mutation branch so the offspring code is known:
     # the parent (pre-seeded in the mock cache) evaluates to a hit and the
     # fresh offspring evaluates to a miss, regardless of RNG state.
-    monkeypatch.setattr(
-        ASTMutator, "apply_random_mutation", staticmethod(lambda code: child_code)
-    )
+    monkeypatch.setattr(ASTMutator, "apply_random_mutation", staticmethod(lambda code: child_code))
     engine = _engine(
         lambda_clones=0,  # no factory clones
         tier3_size=1,

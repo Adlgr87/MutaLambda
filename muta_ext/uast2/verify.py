@@ -74,9 +74,7 @@ def _scan_tree(root: CoreUAST) -> T.Iterator[T.Tuple[Any, bool]]:
     """
     seen: T.Set[int] = set()
     path: T.Set[int] = set()
-    stack: List[T.Tuple[Any, bool]] = [
-        (node, False) for node in reversed(list(root.body))
-    ]
+    stack: List[T.Tuple[Any, bool]] = [(node, False) for node in reversed(list(root.body))]
     while stack:
         node, exiting = stack.pop()
         if exiting:
@@ -194,9 +192,7 @@ class StructuralVerify(Pass):
                 )
                 continue
             if not isinstance(node, UASTNode):  # pragma: no cover - defensive
-                append(
-                    Diagnostic(SEVERITY_ERROR, f"Non-node object in tree: {node!r}", self.name)
-                )
+                append(Diagnostic(SEVERITY_ERROR, f"Non-node object in tree: {node!r}", self.name))
                 continue
 
             node_type = type(node)
@@ -266,14 +262,14 @@ class ChildSchemaVerify(Pass):
                     continue
                 if kind == KIND_NODE:
                     if not isinstance(value, UASTNode):
-                        diagnostics.append(
-                            self._diag(node, field_name, kind, value)
-                        )
+                        diagnostics.append(self._diag(node, field_name, kind, value))
                 elif kind in (KIND_NODE_LIST, KIND_NODE_DICT):
                     if kind == KIND_NODE_LIST and isinstance(value, UASTNode):
                         continue  # ``Assign.target`` accepts a single node too
                     elements = value.values() if isinstance(value, dict) else value
-                    if not isinstance(elements, (list, tuple)) and not hasattr(elements, "__iter__"):
+                    if not isinstance(elements, (list, tuple)) and not hasattr(
+                        elements, "__iter__"
+                    ):
                         diagnostics.append(self._diag(node, field_name, kind, value))
                         continue
                     for index, item in enumerate(elements):
@@ -359,9 +355,7 @@ class LegacyValidatorVerify(Pass):
             severity = (
                 SEVERITY_WARNING if message.startswith("Unrecognized construct") else SEVERITY_ERROR
             )
-            diagnostics.append(
-                Diagnostic(severity, message, self.name, code="legacy_validator")
-            )
+            diagnostics.append(Diagnostic(severity, message, self.name, code="legacy_validator"))
         return diagnostics
 
 
@@ -505,7 +499,9 @@ class NumericSanityVerify(Pass):
                 continue
             if type(node).__name__ == "LiteralNode":
                 value = getattr(node, "value", None)
-                if isinstance(value, float) and (value != value or value in (float("inf"), float("-inf"))):
+                if isinstance(value, float) and (
+                    value != value or value in (float("inf"), float("-inf"))
+                ):
                     diagnostics.append(
                         Diagnostic(
                             SEVERITY_ERROR,
@@ -646,9 +642,9 @@ class SecurityGate(Pass):
         if passed:
             return []
         issues = getattr(report, "issues", None) or []
-        messages = [
-            getattr(issue, "message", None) or str(issue) for issue in issues
-        ] or ["security filters rejected the candidate"]
+        messages = [getattr(issue, "message", None) or str(issue) for issue in issues] or [
+            "security filters rejected the candidate"
+        ]
         return [
             Diagnostic(SEVERITY_ERROR, message, self.name, code="security_filter")
             for message in messages
