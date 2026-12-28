@@ -158,47 +158,50 @@ The same `scripts/verify.sh` command was run after the repairs on 2026-12-28:
 ./scripts/verify.sh
 ```
 
-Result: exit 0, 63 s wall time. Ruff, Black (351 tracked Python files), the
-scoped mypy gate, pytest, E2E, CLI smoke, benchmark and evidence validation all
-passed.
+Result: exit 0, 55 s wall time on Python 3.11. Ruff, Black (351 tracked Python
+files), the scoped mypy gate, pytest, E2E, CLI smoke, benchmark and evidence
+validation all passed. The same command also passed on Python 3.10 (88 s) and
+Python 3.12 (62 s).
 
 | Metric | Base measurement | Post-fix measurement |
 |---|---|---|
-| Pytest total | 1123 | 1155 |
-| Pytest passed | 1106 | 1146 |
+| Pytest total | 1123 | 1157 |
+| Pytest passed | 1106 | 1148 |
 | Pytest failed | 8 | 0 |
 | Pytest skipped | 9 | 9 |
 | Fast E2E scenarios | 3 passed, no JUnit | 3 passed, JUnit emitted |
 | Coverage (`muta_lambda`, `muta_ext`, `cli`) | 60.5172 % (6436 / 10635) | 60.51 % (6436 / 10636) |
-| Pytest duration with coverage | 103.72 s | 46.04 s |
-| Full verification duration | not measured | 63 s |
+| Pytest duration with coverage | 103.72 s | 39.04 s |
+| Full verification duration | not measured | 55 s |
 | Black tracked files compliant | 234 / 347 | 351 / 351 |
 | Ruff hard-error selection | pass | pass |
 
-The 32 additional pytest cases are the workflow, evidence, benchmark and
+The 34 additional pytest cases are the workflow, evidence, benchmark and
 MicroVM regression contracts added by this change. Coverage is essentially
 unchanged; the one-statement difference comes from the repaired benchmark and
 harness code entering the measured source universe. No coverage floor was
 added.
 
-Final local benchmark evidence used seed 42, three repetitions, 5 generations,
-2 islands, population 4 and 20,000 parse iterations. End-to-end samples were
-2.196, 2.144 and 1.769 s (mean 2.036 s). Raw parse minimum was 65.98 µs/op versus
-0.0615 µs/op warm. Checkpoint JSON was 255.6 KB / 6.667 ms and compressed
-msgpack 5.4 KB / 1.728 ms. The corrected benchmark measures one serialization per
-repetition; the baseline script accidentally appended three JSON documents to
-one buffer before reporting its size, so baseline and final JSON byte counts are
-not directly comparable.
+Final local Python 3.11 benchmark evidence used seed 42, three repetitions, 5
+generations, 2 islands, population 4 and 20,000 parse iterations. End-to-end
+samples were 1.158, 1.253 and 1.097 s (mean 1.169 s). Raw parse minimum was
+61.49 µs/op versus 0.0675 µs/op warm. Checkpoint JSON was 255.6 KB / 14.598 ms
+and compressed msgpack 5.4 KB / 4.014 ms. The corrected benchmark measures one
+serialization per repetition; the baseline script accidentally appended three
+JSON documents to one buffer before reporting its size, so baseline and final
+JSON byte counts are not directly comparable.
 
 ### Repairs uncovered by the baseline
 
 - `llm_backend._estimate_tokens("")` now returns the one-token minimum required
   by its existing test contract.
-- `MicroVMRunner` now mounts the virtual-environment and base interpreter
-  prefixes read-only, executes the resolved interpreter, and passes only
-  read-only site-package paths through `PYTHONPATH`. This fixes uv/setup-python
-  symlink failures without adding a writable host bind. The regression test
-  failed before the fix and the full MicroVM test file passes afterwards.
+- `MicroVMRunner` now mounts resolved virtual-environment and base interpreter
+  prefixes read-only, executes the resolved interpreter, sets `PYTHONHOME` to
+  the resolved base prefix, and passes only read-only site-package paths through
+  `PYTHONPATH`. The root is remounted read-only after mount points are created.
+  This fixes uv/setup-python symlink failures on Python 3.10–3.12 without adding
+  a writable host bind. The regression test failed before the fix and the full
+  MicroVM test file passes afterwards on all three local interpreters.
 - N1 API fingerprinting and the initial candidate parse now reuse the existing
   AST parse cache. The latency contract keeps its 1 ms product budget and 5 ms
   wall sanity limit, but times an uninstrumented child process after warmup so
@@ -208,6 +211,28 @@ not directly comparable.
 - Mandatory pytest commands no longer use blanket reruns. Besides being
   unnecessary after the fixes, reruns were duplicated as extra JUnit cases and
   made totals disagree with pytest's final summary.
+
+### Remote CI round 1
+
+The first public run on SHA `805a41a` is
+[52294063820](https://github.com/Adlgr87/MutaLambda/actions/runs/52294063820).
+It exposed three issues not visible in the initial local environment:
+
+- Python 3.10 could not locate `encodings` inside the MicroVM because the uv
+  base-prefix symlink was used as `PYTHONHOME`. The resolved prefix fixes it.
+- Python 3.11/3.12 MicroVM security assertions produced false positives: the
+  filesystem probe wrote only inside the private sandbox root, and the network
+  probe targeted a fixed port instead of a controlled localhost listener. The
+  tests now assert the actual security properties: no host marker file is
+  created, and a listener started by the test cannot be reached from the
+  isolated network namespace.
+- When pytest failed, later E2E/benchmark steps did not run and the summary
+  step rejected missing files. Summary generation now records partial evidence
+  with `--allow-missing`; final evidence validation still fails on missing
+  files with `--fail-on-missing`.
+
+The Docker image, Semgrep and cubic checks passed in that round. CodeRabbit was
+skipped and the GPU job remained explicitly skipped.
 
 ## Baseline limitations
 

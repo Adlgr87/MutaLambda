@@ -71,4 +71,6 @@ Branch: `team/mutalambda/ci-evidence`.
 - P2 PR #40 and issue #35: deferred exactly as described above.
 
 Remote CI verification is recorded in the pull request after the final SHA is
-pushed.
+pushed. Round 1 on SHA `805a41a` failed on MicroVM interpreter/security-probe
+issues and partial-summary handling; the fixes and local 3.10/3.11/3.12 green
+runs are recorded in `docs/team/AUDIT.md`.
