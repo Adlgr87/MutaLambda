@@ -50,7 +50,7 @@ type_gate() {
 
 pytest_gate() {
   uv run --locked python -m pytest tests/ --ignore=tests/e2e_tests.py -q \
-    --reruns 2 --tb=short --junitxml="$ARTIFACTS/junit/pytest.xml" \
+    --tb=short --junitxml="$ARTIFACTS/junit/pytest.xml" \
     --cov=muta_lambda --cov=muta_ext --cov=cli \
     --cov-report=xml:"$ARTIFACTS/coverage.xml" \
     --cov-report=json:"$ARTIFACTS/coverage.json" \

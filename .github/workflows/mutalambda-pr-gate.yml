@@ -39,7 +39,7 @@ jobs:
         run: |
           mkdir -p artifacts/junit artifacts/benchmark artifacts/evidence
           uv run --locked python -m pytest tests/ --ignore=tests/e2e_tests.py -q \
-            --reruns 2 --tb=short --junitxml=artifacts/junit/pytest.xml \
+            --tb=short --junitxml=artifacts/junit/pytest.xml \
             --cov=muta_lambda --cov=muta_ext --cov=cli \
             --cov-report=xml:artifacts/coverage.xml \
             --cov-report=json:artifacts/coverage.json
