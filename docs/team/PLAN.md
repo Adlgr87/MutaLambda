@@ -72,5 +72,7 @@ Branch: `team/mutalambda/ci-evidence`.
 
 Remote CI verification is recorded in the pull request after the final SHA is
 pushed. Round 1 on SHA `805a41a` failed on MicroVM interpreter/security-probe
-issues and partial-summary handling; the fixes and local 3.10/3.11/3.12 green
-runs are recorded in `docs/team/AUDIT.md`.
+issues and partial-summary handling; round 2 on SHA `44e8235` exposed an
+inverted network-probe assertion and a test memory limit that could mask
+candidate load failures. The fixes and local 3.10/3.11/3.12 green runs are
+recorded in `docs/team/AUDIT.md`.

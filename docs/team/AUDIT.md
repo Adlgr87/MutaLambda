@@ -158,10 +158,10 @@ The same `scripts/verify.sh` command was run after the repairs on 2026-12-28:
 ./scripts/verify.sh
 ```
 
-Result: exit 0, 55 s wall time on Python 3.11. Ruff, Black (351 tracked Python
+Result: exit 0, 45 s wall time on Python 3.11. Ruff, Black (351 tracked Python
 files), the scoped mypy gate, pytest, E2E, CLI smoke, benchmark and evidence
-validation all passed. The same command also passed on Python 3.10 (88 s) and
-Python 3.12 (62 s).
+validation all passed. The same command also passed on Python 3.10 (53 s) and
+Python 3.12 (53 s).
 
 | Metric | Base measurement | Post-fix measurement |
 |---|---|---|
@@ -171,8 +171,8 @@ Python 3.12 (62 s).
 | Pytest skipped | 9 | 9 |
 | Fast E2E scenarios | 3 passed, no JUnit | 3 passed, JUnit emitted |
 | Coverage (`muta_lambda`, `muta_ext`, `cli`) | 60.5172 % (6436 / 10635) | 60.51 % (6436 / 10636) |
-| Pytest duration with coverage | 103.72 s | 39.04 s |
-| Full verification duration | not measured | 55 s |
+| Pytest duration with coverage | 103.72 s | 34.88 s |
+| Full verification duration | not measured | 45 s |
 | Black tracked files compliant | 234 / 347 | 351 / 351 |
 | Ruff hard-error selection | pass | pass |
 
@@ -184,9 +184,9 @@ added.
 
 Final local Python 3.11 benchmark evidence used seed 42, three repetitions, 5
 generations, 2 islands, population 4 and 20,000 parse iterations. End-to-end
-samples were 1.158, 1.253 and 1.097 s (mean 1.169 s). Raw parse minimum was
-61.49 µs/op versus 0.0675 µs/op warm. Checkpoint JSON was 255.6 KB / 14.598 ms
-and compressed msgpack 5.4 KB / 4.014 ms. The corrected benchmark measures one
+samples were 1.059, 1.093 and 1.147 s (mean 1.100 s). Raw parse minimum was
+49.40 µs/op versus 0.0505 µs/op warm. Checkpoint JSON was 255.6 KB / 5.351 ms
+and compressed msgpack 5.4 KB / 1.413 ms. The corrected benchmark measures one
 serialization per repetition; the baseline script accidentally appended three
 JSON documents to one buffer before reporting its size, so baseline and final
 JSON byte counts are not directly comparable.
@@ -233,6 +233,23 @@ It exposed three issues not visible in the initial local environment:
 
 The Docker image, Semgrep and cubic checks passed in that round. CodeRabbit was
 skipped and the GPU job remained explicitly skipped.
+
+### Remote CI round 2
+
+The second public run on SHA `44e8235` is
+[52307845159](https://github.com/Adlgr87/MutaLambda/actions/runs/52307845159).
+The only remaining test failure was `test_microvm_blocks_network_egress`. The
+candidate correctly reported `BLOCKED`, but the assertion incorrectly required
+`result.passed` to be false; the test case expects `0` on a blocked connection,
+so a correct sandbox produces a passing evaluation. The assertion now requires
+a passing evaluation, correctness 1.0 and the `BLOCKED` marker.
+
+The same review found that the 128 MiB test limit could raise `MemoryError`
+while importing `socket` on some interpreters, causing a false-positive
+"function not found" result. The filesystem and network probes now use 256 MiB
+and assert that the candidate actually executed. The evaluation wrapper also
+includes candidate load errors in structured diagnostics. No isolation gate was
+relaxed and no privileged CI container was added.
 
 ## Baseline limitations
 

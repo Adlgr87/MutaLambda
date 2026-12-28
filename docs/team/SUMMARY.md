@@ -31,14 +31,14 @@ Base: `main` at `e49c4de7767297f331d8da7fc1f508eccb6e6489`.
 | Pytest skipped | 9 | 9 |
 | Fast E2E | 3 scenarios, no JUnit | 3 JUnit cases passed |
 | Coverage (`muta_lambda`, `muta_ext`, `cli`) | 60.5172 % | 60.51 % |
-| Pytest duration with coverage | 103.72 s | 39.04 s |
-| Full `scripts/verify.sh` | not measured | 55 s, exit 0 (Python 3.11) |
+| Pytest duration with coverage | 103.72 s | 34.88 s |
+| Full `scripts/verify.sh` | not measured | 45 s, exit 0 (Python 3.11) |
 | Black compliant tracked Python files | 234 / 347 | 351 / 351 |
 
 The test universe differs by 34 new regression-contract cases. The same
-verification also passed on Python 3.10 (88 s) and Python 3.12 (62 s). Coverage
+verification also passed on Python 3.10 (53 s) and Python 3.12 (53 s). Coverage
 has no invented floor. Detailed commands, failures, repairs, benchmark
-methodology and the first public CI round are in `docs/team/AUDIT.md`.
+methodology and the public CI rounds are in `docs/team/AUDIT.md`.
 
 ## Limitations
 
