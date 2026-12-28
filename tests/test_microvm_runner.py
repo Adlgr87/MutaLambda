@@ -304,7 +304,12 @@ def test_microvm_blocks_network_egress():
     finally:
         listener.close()
     # Connection must fail (no loopback because net ns is unshared & empty).
-    assert result.metrics.get("correctness") == 1.0 and result.passed, "candidate did not block network egress"
+    assert result.passed is True, (
+        "candidate did not report the expected blocked connection; "
+        f"stdout={result.stdout!r}; stderr={result.stderr!r}"
+    )
+    assert result.metrics.get("correctness") == 1.0
+    assert "BLOCKED" in (result.stderr or "")
 
 
 def test_microvm_build_sandbox_binds_python_prefixes():
