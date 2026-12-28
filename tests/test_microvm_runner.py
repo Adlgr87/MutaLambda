@@ -60,6 +60,22 @@ def test_microvm_runner_quick_task():
     assert result.passed == 1
 
 
+def test_microvm_runner_imports_encodings_runtime():
+    """Python 3.10 must import the stdlib encodings package inside bwrap."""
+    if not shutil.which("bwrap"):
+        pytest.skip("bwrap not installed")
+    code = (
+        "import encodings.aliases\n"
+        "def probe():\n"
+        "    return encodings.aliases.aliases.get('utf8') == 'utf_8'\n"
+    )
+    tests = [{"function": "probe", "args": [], "expected": True}]
+    runner = MicroVMRunner(timeout_sec=5.0, enforce_ast_scan=False)
+    result = runner.run(code, tests)
+    assert result.passed is True
+    assert result.metrics.get("correctness") == 1.0
+
+
 # ── Security scanning ─────────────────────────────────────────────────────────
 
 
@@ -288,7 +304,7 @@ def test_microvm_blocks_network_egress():
     finally:
         listener.close()
     # Connection must fail (no loopback because net ns is unshared & empty).
-    assert result.passed, (
+    assert result.passed is True, (
         "candidate did not report the expected blocked connection; "
         f"stdout={result.stdout!r}; stderr={result.stderr!r}"
     )
