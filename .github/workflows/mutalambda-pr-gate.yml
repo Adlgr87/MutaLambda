@@ -78,6 +78,7 @@ jobs:
             --coverage-json artifacts/coverage.json \
             --coverage-xml artifacts/coverage.xml \
             --benchmark artifacts/benchmark/phase6.json \
+            --allow-missing \
             --output artifacts/evidence/summary.json
 
       - name: Upload evidence artifacts
@@ -114,5 +115,5 @@ jobs:
       - name: Validate downloaded evidence
         run: |
           uv run --no-project python scripts/evidence_summary.py \
-            --aggregate-dir downloaded --fail-on-failures \
+            --aggregate-dir downloaded --fail-on-failures --fail-on-missing \
             --output downloaded/aggregate.json

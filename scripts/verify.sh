@@ -92,6 +92,7 @@ finalize() {
     --coverage-json "$ARTIFACTS/coverage.json" \
     --coverage-xml "$ARTIFACTS/coverage.xml" \
     --benchmark "$ARTIFACTS/benchmark/phase6.json" \
+    --allow-missing --fail-on-missing \
     --output "$ARTIFACTS/evidence/summary.json"; then
     echo "[PASS] Evidence summary"
   else

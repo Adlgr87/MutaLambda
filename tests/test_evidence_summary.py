@@ -148,3 +148,48 @@ def test_aggregate_summaries_sums_matrix_reports(tmp_path):
     assert aggregate["tests"]["totals"]["passed"] == 2
     assert aggregate["tests"]["totals"]["failed"] == 2
     assert len(aggregate["tests"]["runs"]) == 2
+
+
+def test_allow_missing_records_partial_evidence(tmp_path):
+    junit = tmp_path / "pytest.xml"
+    missing_e2e = tmp_path / "e2e.xml"
+    output = tmp_path / "summary.json"
+    _write_junit(junit)
+
+    exit_code = evidence_summary.main(
+        [
+            "--junit",
+            str(junit),
+            "--junit",
+            str(missing_e2e),
+            "--allow-missing",
+            "--output",
+            str(output),
+        ]
+    )
+    assert exit_code == 0
+    summary = json.loads(output.read_text(encoding="utf-8"))
+    assert summary["tests"]["totals"]["total"] == 4
+    assert summary["missing"] == [str(missing_e2e)]
+
+
+def test_fail_on_missing_rejects_partial_evidence(tmp_path):
+    junit = tmp_path / "pytest.xml"
+    missing = tmp_path / "missing.xml"
+    output = tmp_path / "summary.json"
+    _write_junit(junit)
+
+    exit_code = evidence_summary.main(
+        [
+            "--junit",
+            str(junit),
+            "--junit",
+            str(missing),
+            "--allow-missing",
+            "--fail-on-missing",
+            "--output",
+            str(output),
+        ]
+    )
+    assert exit_code == 1
+    assert output.is_file()

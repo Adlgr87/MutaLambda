@@ -72,7 +72,7 @@ def test_workflow_has_summary_and_final_evidence_validation(path):
         str(step.get("run", "")) for job in workflow["jobs"].values() for step in _walk_steps(job)
     )
     assert "scripts/evidence_summary.py" in all_runs
-    assert "--aggregate-dir downloaded --fail-on-failures" in all_runs
+    assert "--aggregate-dir downloaded --fail-on-failures --fail-on-missing" in all_runs
 
 
 def test_gpu_job_is_explicitly_skipped_and_cpu_workflow_replaced_old_name():

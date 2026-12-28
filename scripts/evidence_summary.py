@@ -98,13 +98,26 @@ def parse_benchmark(path: Path) -> dict[str, Any]:
     return {"path": str(path), "payload": payload}
 
 
+def _existing_paths(paths: list[Path], allow_missing: bool) -> tuple[list[Path], list[str]]:
+    present = [path for path in paths if path.is_file()]
+    missing = [str(path) for path in paths if not path.is_file()]
+    if missing and not allow_missing:
+        raise FileNotFoundError(f"missing evidence files: {', '.join(missing)}")
+    return present, missing
+
+
 def build_summary(
     label: str,
     junit: list[Path],
     coverage: list[Path],
     benchmarks: list[Path],
+    *,
+    allow_missing: bool = False,
 ) -> dict[str, Any]:
-    suites = [parse_junit(path) for path in junit]
+    junit_paths, missing_junit = _existing_paths(junit, allow_missing)
+    coverage_paths, missing_coverage = _existing_paths(coverage, allow_missing)
+    benchmark_paths, missing_benchmarks = _existing_paths(benchmarks, allow_missing)
+    suites = [parse_junit(path) for path in junit_paths]
     totals: dict[str, Any] = {
         key: sum(int(suite[key]) for suite in suites)
         for key in ("total", "passed", "failed", "errors", "skipped")
@@ -114,8 +127,9 @@ def build_summary(
         "schema_version": 1,
         "label": label,
         "tests": {"totals": totals, "suites": suites},
-        "coverage": parse_coverage(coverage),
-        "benchmarks": [parse_benchmark(path) for path in benchmarks],
+        "coverage": parse_coverage(coverage_paths),
+        "benchmarks": [parse_benchmark(path) for path in benchmark_paths],
+        "missing": missing_junit + missing_coverage + missing_benchmarks,
     }
 
 
@@ -137,6 +151,7 @@ def aggregate_summaries(directory: Path) -> dict[str, Any]:
         "tests": {"totals": totals, "runs": summaries},
         "coverage": [report for item in summaries for report in item["coverage"]],
         "benchmarks": [report for item in summaries for report in item["benchmarks"]],
+        "missing": [path for item in summaries for path in item.get("missing", [])],
     }
 
 
@@ -196,6 +211,10 @@ def _markdown(summary: dict[str, Any]) -> str:
                 f"`{payload['command']}` |"
             )
         lines.append("")
+    if summary.get("missing"):
+        lines.extend(["### Missing evidence", ""])
+        lines.extend(f"- `{path}`" for path in summary["missing"])
+        lines.append("")
     return "\n".join(lines)
 
 
@@ -220,9 +239,19 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--aggregate-dir", type=Path)
     parser.add_argument("--output", type=Path, default=Path("artifacts/evidence/summary.json"))
     parser.add_argument(
+        "--allow-missing",
+        action="store_true",
+        help="write a partial summary that records missing evidence files",
+    )
+    parser.add_argument(
         "--fail-on-failures",
         action="store_true",
         help="return non-zero when a JUnit report contains failures or errors",
+    )
+    parser.add_argument(
+        "--fail-on-missing",
+        action="store_true",
+        help="return non-zero when expected evidence files are missing",
     )
     return parser
 
@@ -240,6 +269,7 @@ def main(argv: list[str] | None = None) -> int:
                 args.junit,
                 args.coverage_json + args.coverage_xml,
                 args.benchmark,
+                allow_missing=args.allow_missing,
             )
         write_summary(summary, args.output)
     except (OSError, ValueError, KeyError, ET.ParseError, json.JSONDecodeError) as exc:
@@ -247,6 +277,8 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     totals = summary["tests"]["totals"]
     if args.fail_on_failures and (totals["failed"] or totals["errors"]):
+        return 1
+    if args.fail_on_missing and summary.get("missing"):
         return 1
     return 0
 

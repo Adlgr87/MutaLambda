@@ -69,6 +69,7 @@ jobs:
             --coverage-json artifacts/coverage-py${{ matrix.python-version }}.json \
             --coverage-xml artifacts/coverage-py${{ matrix.python-version }}.xml \
             --benchmark artifacts/benchmark/phase6-py${{ matrix.python-version }}.json \
+            --allow-missing \
             --output artifacts/evidence/summary.json
 
       - name: Upload evidence artifacts
@@ -109,5 +110,5 @@ jobs:
       - name: Validate CPU evidence
         run: |
           uv run --no-project python scripts/evidence_summary.py \
-            --aggregate-dir downloaded --fail-on-failures \
+            --aggregate-dir downloaded --fail-on-failures --fail-on-missing \
             --output downloaded/aggregate.json
