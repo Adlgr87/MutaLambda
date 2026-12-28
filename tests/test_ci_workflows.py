@@ -73,6 +73,9 @@ def test_workflow_has_summary_and_final_evidence_validation(path):
     )
     assert "scripts/evidence_summary.py" in all_runs
     assert "--aggregate-dir downloaded --fail-on-failures --fail-on-missing" in all_runs
+    for path in (".github/workflows/cpu-quality.yml", ".github/workflows/python-package.yml"):
+        text = (ROOT / path).read_text(encoding="utf-8")
+        assert text.count("--expected-label") == 3
 
 
 def test_gpu_job_is_explicitly_skipped_and_cpu_workflow_replaced_old_name():

@@ -133,11 +133,20 @@ def build_summary(
     }
 
 
-def aggregate_summaries(directory: Path) -> dict[str, Any]:
+def aggregate_summaries(
+    directory: Path, expected_labels: list[str] | None = None
+) -> dict[str, Any]:
     paths = sorted(directory.rglob("summary.json"))
     if not paths:
         raise ValueError(f"{directory}: no summary.json files found")
     summaries = [json.loads(path.read_text(encoding="utf-8")) for path in paths]
+    if expected_labels is not None:
+        actual_labels = sorted(str(item["label"]) for item in summaries)
+        expected = sorted(expected_labels)
+        if actual_labels != expected:
+            raise ValueError(
+                f"{directory}: matrix labels mismatch: expected {expected}, got {actual_labels}"
+            )
     totals: dict[str, Any] = {
         key: sum(int(item["tests"]["totals"][key]) for item in summaries)
         for key in ("total", "passed", "failed", "errors", "skipped")
@@ -237,6 +246,12 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--coverage-xml", action="append", type=Path, default=[])
     parser.add_argument("--benchmark", action="append", type=Path, default=[])
     parser.add_argument("--aggregate-dir", type=Path)
+    parser.add_argument(
+        "--expected-label",
+        action="append",
+        default=[],
+        help="require this exact label in an aggregate matrix (repeat once per leg)",
+    )
     parser.add_argument("--output", type=Path, default=Path("artifacts/evidence/summary.json"))
     parser.add_argument(
         "--allow-missing",
@@ -260,7 +275,10 @@ def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
     try:
         if args.aggregate_dir:
-            summary = aggregate_summaries(args.aggregate_dir)
+            summary = aggregate_summaries(
+                args.aggregate_dir,
+                expected_labels=args.expected_label or None,
+            )
         else:
             if not args.junit:
                 raise ValueError("at least one --junit report is required")

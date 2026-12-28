@@ -150,6 +150,21 @@ def test_aggregate_summaries_sums_matrix_reports(tmp_path):
     assert len(aggregate["tests"]["runs"]) == 2
 
 
+def test_aggregate_summaries_rejects_missing_matrix_leg(tmp_path):
+    for python in ("3.10", "3.11"):
+        run_dir = tmp_path / f"py{python}"
+        run_dir.mkdir()
+        junit = run_dir / "pytest.xml"
+        _write_junit(junit)
+        summary = evidence_summary.build_summary(f"py{python}", [junit], [], [])
+        (run_dir / "summary.json").write_text(json.dumps(summary), encoding="utf-8")
+
+    with pytest.raises(ValueError, match="matrix labels mismatch"):
+        evidence_summary.aggregate_summaries(
+            tmp_path, expected_labels=["py3.10", "py3.11", "py3.12"]
+        )
+
+
 def test_allow_missing_records_partial_evidence(tmp_path):
     junit = tmp_path / "pytest.xml"
     missing_e2e = tmp_path / "e2e.xml"

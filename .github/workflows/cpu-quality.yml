@@ -111,4 +111,7 @@ jobs:
         run: |
           uv run --no-project python scripts/evidence_summary.py \
             --aggregate-dir downloaded --fail-on-failures --fail-on-missing \
+            --expected-label "CPU quality / Python 3.10" \
+            --expected-label "CPU quality / Python 3.11" \
+            --expected-label "CPU quality / Python 3.12" \
             --output downloaded/aggregate.json

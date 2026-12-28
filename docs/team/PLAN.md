@@ -48,6 +48,7 @@ Branch: `team/mutalambda/ci-evidence`.
 - Benchmark JSON records command, seed, repetitions, hardware, units and raw
   samples.
 - CI artifacts are uploaded even after failures.
+- Matrix evidence validation requires every expected Python-version label.
 - No workflow or mandatory step uses `|| true` or `continue-on-error`.
 - Only tracked files are linted/formatted; generated environments and reports
   are excluded.

@@ -252,7 +252,7 @@ optimization:
 │  └── ... (ver pyproject.toml → [tool.setuptools])                    │
 ├─────────────────────────────────────────────────────────────────────┤
 │  Infraestructura                                                     │
-│  ├── tests/                 — ~1,040 funciones de test               │
+│  ├── tests/                 — ~1,064 funciones de test               │
 │  ├── scripts/               — deploy, install, monitoring            │
 │  ├── benchmarks/            — EffiBench, market-comparison, etc.     │
 │  ├── presets/               — quick / production / scientific / numpy│
@@ -272,8 +272,9 @@ optimization:
   principal (diferencial, metrics-injector, benchmarks, scheduler Ray) pasan
   por `secure_exec.py`: pre-scan AST + builtins restringidos. El límite de
   aislamiento real sigue siendo el runner subprocess/container/microvm.
-- **SCA bloqueante**: `pip-audit` audita el entorno en el PR gate y el
-  workflow de package; Trivy escanea la imagen Docker antes del push.
+- **SCA**: no hay un gate bloqueante de `pip-audit` configurado en los workflows
+  actuales; no se presenta como si existiera. La auditoría de dependencias sigue
+  siendo trabajo pendiente.
 - **Redacción de secretos en prompts**: `llm_backend.redact_prompt` elimina
   patrones de claves/tokens antes de enviar a un proveedor externo, y
   `privacy.allow_external_llm=false` impide inicializar backends externos.

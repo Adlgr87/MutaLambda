@@ -107,4 +107,7 @@ jobs:
         run: |
           uv run --no-project python scripts/evidence_summary.py \
             --aggregate-dir downloaded --fail-on-failures --fail-on-missing \
+            --expected-label "Python package / Python 3.10" \
+            --expected-label "Python package / Python 3.11" \
+            --expected-label "Python package / Python 3.12" \
             --output downloaded/aggregate.json
