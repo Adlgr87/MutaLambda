@@ -20,8 +20,11 @@ import argparse
 import json
 import os
 import time
+import traceback
+import xml.etree.ElementTree as ET
 from dataclasses import dataclass
-from typing import Any, Dict, List, Optional
+from pathlib import Path
+from typing import Any, Dict, List
 
 # Prefer package install; fall back to repo root for uninstalled checkouts.
 import sys
@@ -232,47 +235,98 @@ def run_e2e(
     }
 
 
-def main() -> None:
+def _write_junit(path: Path, results: list[dict[str, Any]]) -> None:
+    """Write one JUnit test case per E2E scenario, including failures."""
+    suite = ET.Element(
+        "testsuite",
+        name="e2e",
+        tests=str(len(results)),
+        failures=str(sum(not result["passed"] for result in results)),
+        errors="0",
+        skipped="0",
+        time=f"{sum(result['duration'] for result in results):.6f}",
+    )
+    for result in results:
+        case = ET.SubElement(
+            suite,
+            "testcase",
+            classname="e2e",
+            name=result["name"],
+            time=f"{result['duration']:.6f}",
+        )
+        if not result["passed"]:
+            failure = ET.SubElement(case, "failure", message=result["error"])
+            failure.text = result["traceback"]
+    path.parent.mkdir(parents=True, exist_ok=True)
+    ET.ElementTree(suite).write(path, encoding="utf-8", xml_declaration=True)
+
+
+def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--fast", action="store_true")
     ap.add_argument("--serial", action="store_true", help="Forzar parallelism=1 en el sandbox")
+    ap.add_argument("--junit", type=Path, help="write JUnit XML to this path")
     args = ap.parse_args()
 
-    # 1) E2E bueno: debería converger a compute_sum correcto.
-    out_good = run_e2e(llm_mode="good", fast=args.fast, use_archive=False, serial=args.serial)
+    scenarios = [
+        ("good", "good", False),
+        ("bad", "bad", False),
+        ("syntax_error", "syntax_error", False),
+    ]
+    results: list[dict[str, Any]] = []
+    for name, llm_mode, use_archive in scenarios:
+        started = time.perf_counter()
+        try:
+            out = run_e2e(
+                llm_mode=llm_mode,
+                fast=args.fast,
+                use_archive=use_archive,
+                serial=args.serial,
+            )
+            import ast
 
-    # 2) E2E malo: puede fallar pero el flujo no debe romperse.
-    out_bad = run_e2e(llm_mode="bad", fast=args.fast, use_archive=False, serial=args.serial)
-
-    # 3) E2E syntax_error: fuerza fallback AST (aunque con seed+AST mutator no garantizamos acierto,
-    #    lo importante es que no se rompe el pipeline end-to-end).
-    out_syntax = run_e2e(
-        llm_mode="syntax_error", fast=args.fast, use_archive=False, serial=args.serial
-    )
+            ast.parse(out["best_solution_code"])
+            history = out["agent_metrics"]["best_score_history"]
+            final_score = history[-1] if history else float("-inf")
+            threshold = -1e4 if name == "good" else -1e5
+            if not final_score > threshold:
+                raise AssertionError(
+                    f"E2E {name} pipeline score anomalous: {final_score} (expected > {threshold})"
+                )
+            results.append(
+                {
+                    "name": name,
+                    "passed": True,
+                    "duration": time.perf_counter() - started,
+                    "error": "",
+                    "traceback": "",
+                }
+            )
+            print(
+                f"- {name}: llm_mode={out['llm_mode']} best_score={final_score} "
+                f"gens={out['agent_metrics']['total_generations']} "
+                f"time={out['evaluation_elapsed_sec']:.2f}s"
+            )
+        except Exception as exc:  # JUnit must preserve failed scenarios.
+            results.append(
+                {
+                    "name": name,
+                    "passed": False,
+                    "duration": time.perf_counter() - started,
+                    "error": f"{type(exc).__name__}: {exc}",
+                    "traceback": traceback.format_exc(),
+                }
+            )
+            print(f"- {name}: FAILED: {type(exc).__name__}: {exc}")
 
     print("\n[E2E RESULTS] SUMMARY")
-    for k, out in [("good", out_good), ("bad", out_bad), ("syntax_error", out_syntax)]:
-        print(
-            f"- {k}: llm_mode={out['llm_mode']} best_score={out['agent_metrics']['best_score_history'][-1] if out['agent_metrics']['best_score_history'] else None} "
-            f"gens={out['agent_metrics']['total_generations']} time={out['evaluation_elapsed_sec']:.2f}s"
-        )
-
-    # Asserts simples: el flujo debe producir best_solution_code parseable.
-    import ast
-
-    for out in (out_good, out_bad, out_syntax):
-        ast.parse(out["best_solution_code"])
-
-    # Exigencia principal: el modo "good" no debe ser peor que el modo "bad".
-    final_good = out_good["agent_metrics"]["best_score_history"][-1]
-    final_bad = out_bad["agent_metrics"]["best_score_history"][-1]
-    # Fase 6: con NSGA-II y FitnessVector, la latencia variable puede
-    # causar pequeñas diferencias. Verificamos que ambas pipelines
-    # producen scores razonables (no -inf).
-    assert final_good > -1e4, f"E2E good pipeline score anómalo: {final_good}"
-    assert final_bad > -1e5, f"E2E bad pipeline score anómalo: {final_bad}"
-    print(f"  [E2E] good={final_good:.4f}  bad={final_bad:.4f}")
+    passed = sum(result["passed"] for result in results)
+    print(f"  {passed}/{len(results)} scenarios passed")
+    if args.junit:
+        _write_junit(args.junit, results)
+        print(f"  JUnit -> {args.junit}")
+    return 0 if passed == len(results) else 1
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
