@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import os
 import shutil
+import socket
 import sys
 
 import pytest
@@ -232,20 +233,14 @@ def _safe_candidate(code, tests):
     return runner.run(code, tests)
 
 
-def test_microvm_blocks_host_filesystem_write():
-    """The hardcoded MicroVMRunner must NOT use a writable host /tmp bind.
-
-    A candidate that escapes the AST filter and tries to open a host path must
-    fail — the sandbox exposes no host directory as writable.
-    """
-    # Candidate tries to write to a host path outside /work. With the hardened
-    # sandbox there is no writable host bind, so this must error inside the
-    # namespace.
+def test_microvm_blocks_host_filesystem_write(tmp_path):
+    """The hardened sandbox must not expose a writable host directory."""
+    host_marker = tmp_path / "host_probe_marker"
     code = (
         "import os\n"
         "def probe():\n"
         "    try:\n"
-        "        with open('/host_probe_marker', 'w') as f:\n"
+        f"        with open({str(host_marker)!r}, 'w') as f:\n"
         "            f.write('x')\n"
         "        return 1\n"
         "    except Exception:\n"
@@ -257,24 +252,25 @@ def test_microvm_blocks_host_filesystem_write():
     if not shutil.which("bwrap"):
         pytest.skip("bwrap not installed")
     runner = MicroVMRunner(enforce_ast_scan=False, timeout_sec=8.0, memory_mb=128)
-    result = runner.run(code, tests)
-    # The probe must report 0 (could not write to host FS).
-    assert (
-        result.metrics.get("correctness") == 0.0 or not result.passed
-    ), "candidate wrote to host filesystem — sandbox FS egress not blocked"
+    runner.run(code, tests)
+    assert not host_marker.exists(), "candidate wrote to the host filesystem"
 
 
 def test_microvm_blocks_network_egress():
     """Network egress is blocked: --unshare-net removes all interfaces."""
     if not shutil.which("bwrap"):
         pytest.skip("bwrap not installed")
+    listener = socket.socket()
+    listener.bind(("127.0.0.1", 0))
+    listener.listen(1)
+    port = listener.getsockname()[1]
     code = (
         "import socket\n"
         "def probe():\n"
         "    s = socket.socket()\n"
         "    s.settimeout(1.0)\n"
         "    try:\n"
-        "        s.connect(('127.0.0.1', 1))\n"
+        f"        s.connect(('127.0.0.1', {port}))\n"
         "        return 1\n"
         "    except Exception:\n"
         "        return 0\n"
@@ -283,7 +279,10 @@ def test_microvm_blocks_network_egress():
     )
     tests = [{"function": "probe", "args": [], "expected": 0}]
     runner = MicroVMRunner(enforce_ast_scan=False, timeout_sec=8.0, memory_mb=128)
-    result = runner.run(code, tests)
+    try:
+        result = runner.run(code, tests)
+    finally:
+        listener.close()
     # Connection must fail (no loopback because net ns is unshared & empty).
     assert (
         result.metrics.get("correctness") == 0.0 or not result.passed
@@ -295,7 +294,7 @@ def test_microvm_build_sandbox_binds_python_prefixes():
     runner = MicroVMRunner(timeout_sec=5.0)
     cmd = runner._build_sandbox(sys.executable, "/tmp/_work_dummy")
     for path in (sys.prefix, sys.base_prefix):
-        assert path in cmd, f"missing read-only Python path: {path}"
+        assert os.path.realpath(path) in cmd, f"missing read-only Python path: {path}"
     resolved = os.path.realpath(sys.executable)
     assert resolved in cmd or os.path.dirname(resolved) in cmd
 

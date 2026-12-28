@@ -939,8 +939,9 @@ class MicroVMRunner:
         - ``--unshare-net`` removes all network interfaces from the namespace,
           blocking network egress (cross-language host transfer via sockets).
         - Read-only binds of only the interpreter, its virtual-environment and
-          base prefixes, and the absolute minimum system dirs. No writable host
-          path is bound, so the candidate cannot exfiltrate via the filesystem.
+          base prefixes, and the minimum system dirs. The root is remounted
+          read-only after mount points are created, so the candidate cannot
+          exfiltrate via the host filesystem.
         - ``/tmp`` is a fresh private tmpfs (``--tmpfs /tmp``) — there is NO
           ``--bind`` of any host directory, preventing cross-namespace file
           transfer to the host. Writable scratch only lives inside the sandbox.
@@ -956,8 +957,9 @@ class MicroVMRunner:
             sys.base_prefix,
             os.path.dirname(os.path.realpath(python_bin)),
         ):
-            if path and os.path.exists(path) and path not in python_paths:
-                python_paths.append(path)
+            resolved = os.path.realpath(path)
+            if resolved and os.path.exists(resolved) and resolved not in python_paths:
+                python_paths.append(resolved)
 
         cmd = [
             "bwrap",
@@ -982,16 +984,17 @@ class MicroVMRunner:
         for path in python_paths:
             cmd.extend(["--ro-bind", path, path])
 
-        # Mount core system directories read-only
+        # Mount core system directories read-only. The final remount makes the
+        # root filesystem read-only after all mount points have been created.
         for system_dir in ["/usr", "/bin", "/lib", "/lib64"]:
-            if os.path.exists(system_dir) and system_dir not in python_paths:
+            if os.path.exists(system_dir):
                 cmd.extend(["--ro-bind", system_dir, system_dir])
 
         # Bind the workdir at /work (candidate wrapper needs to write
         # candidate.py and wrapper.py there). The isolation boundary comes from
         # --unshare-all (no host namespace visibility) + --tmpfs /tmp (private)
-        # + --ro-bind of system dirs (system is read-only, no host write path).
-        cmd.extend(["--ro-bind", workdir, "/work"])
+        # + a final read-only root remount (no host write path).
+        cmd.extend(["--ro-bind", workdir, "/work", "--remount-ro", "/"])
 
         return cmd
 
@@ -1028,6 +1031,7 @@ class MicroVMRunner:
             python_runtime = os.path.realpath(sys.executable)
             bwrap_cmd = self._build_sandbox(python_runtime, workdir)
             sandbox_env = os.environ.copy()
+            sandbox_env["PYTHONHOME"] = os.path.realpath(sys.base_prefix)
             site_packages = [path for path in site.getsitepackages() if os.path.isdir(path)]
             if site_packages:
                 sandbox_env["PYTHONPATH"] = os.pathsep.join(site_packages)
