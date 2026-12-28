@@ -62,9 +62,13 @@ MutaLambda_Commercial/
 # AionUi local skills (debug artifacts) — never commit
 .aionrs/
 
-# pytest-cov artefactos (generado en CI)
+# pytest-cov artefacts (generated in CI)
 coverage.xml
-.coverage
+coverage.json
+.coverage*
+
+# reproducible CI evidence (generated locally and in Actions)
+artifacts/
 
 # local audit environments
 .venv*/

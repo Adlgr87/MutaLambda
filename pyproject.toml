@@ -66,6 +66,7 @@ dev = [
   "pytest-rerunfailures>=14,<17",
   "hypothesis>=6,<7",
   "ruff>=0.6,<1",
+  "black>=24.10,<27",
   "mypy>=1,<2",
 ]
 all = [
@@ -203,6 +204,15 @@ markers = [
 [tool.ruff]
 line-length = 100
 target-version = "py310"
+
+[tool.ruff.lint]
+# Preserve the hard error classes enforced by the previous flake8 gate.
+# Broader legacy lint debt is tracked in docs/team/AUDIT.md, not silently ignored.
+select = ["E9", "F63", "F7", "F82"]
+
+[tool.black]
+line-length = 100
+target-version = ["py310"]
 
 [tool.coverage.run]
 source = ["muta_lambda", "cli", "muta_ext"]
