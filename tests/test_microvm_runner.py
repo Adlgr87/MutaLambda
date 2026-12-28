@@ -229,7 +229,7 @@ def _safe_candidate(code, tests):
     """Run candidate in a hardened microvm sandbox."""
     if not shutil.which("bwrap"):
         pytest.skip("bwrap not installed")
-    runner = MicroVMRunner(enforce_ast_scan=False, timeout_sec=8.0, memory_mb=128)
+    runner = MicroVMRunner(enforce_ast_scan=False, timeout_sec=8.0, memory_mb=256)
     return runner.run(code, tests)
 
 
@@ -251,9 +251,10 @@ def test_microvm_blocks_host_filesystem_write(tmp_path):
     # boundary itself (the real boundary must hold even if AST is bypassed).
     if not shutil.which("bwrap"):
         pytest.skip("bwrap not installed")
-    runner = MicroVMRunner(enforce_ast_scan=False, timeout_sec=8.0, memory_mb=128)
-    runner.run(code, tests)
+    runner = MicroVMRunner(enforce_ast_scan=False, timeout_sec=8.0, memory_mb=256)
+    result = runner.run(code, tests)
     assert not host_marker.exists(), "candidate wrote to the host filesystem"
+    assert result.passed, f"candidate did not execute the filesystem probe: {result.stdout!r}"
 
 
 def test_microvm_blocks_network_egress():
@@ -266,27 +267,33 @@ def test_microvm_blocks_network_egress():
     port = listener.getsockname()[1]
     code = (
         "import socket\n"
+        "import sys\n"
         "def probe():\n"
         "    s = socket.socket()\n"
         "    s.settimeout(1.0)\n"
         "    try:\n"
         f"        s.connect(('127.0.0.1', {port}))\n"
+        "        sys.stderr.write('CONNECTED\\n')\n"
         "        return 1\n"
         "    except Exception:\n"
+        "        sys.stderr.write('BLOCKED\\n')\n"
         "        return 0\n"
         "    finally:\n"
         "        s.close()\n"
     )
     tests = [{"function": "probe", "args": [], "expected": 0}]
-    runner = MicroVMRunner(enforce_ast_scan=False, timeout_sec=8.0, memory_mb=128)
+    runner = MicroVMRunner(enforce_ast_scan=False, timeout_sec=8.0, memory_mb=256)
     try:
         result = runner.run(code, tests)
     finally:
         listener.close()
     # Connection must fail (no loopback because net ns is unshared & empty).
-    assert (
-        result.metrics.get("correctness") == 0.0 or not result.passed
-    ), "candidate established a network connection — net egress not blocked"
+    assert result.passed, (
+        "candidate did not report the expected blocked connection; "
+        f"stdout={result.stdout!r}; stderr={result.stderr!r}"
+    )
+    assert result.metrics.get("correctness") == 1.0
+    assert "BLOCKED" in (result.stderr or "")
 
 
 def test_microvm_build_sandbox_binds_python_prefixes():
