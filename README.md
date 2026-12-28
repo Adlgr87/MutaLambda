@@ -302,28 +302,54 @@ La CLI principal es `mutalambda` (Click, `mutalambda_cli:cli` en
 Alternativas: `python -m muta_ext` (argparse) y `python -m muta_lambda`
 (legacy). Ver `mutalambda_cli.py` para la lista de comandos/flags completa.
 
-## Testing
+## Testing y verificación
+
+### Verificación reproducible
 
 ```bash
-# Suite principal
-uv sync --extra cli --extra uast --extra dev
-uv run pytest tests/ -q
+# Gate completo local (Python 3.11 por defecto)
+./scripts/verify.sh
 
-# Lint & format (los mismos gates que CI)
-uv run flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics
-uv run black --check . --line-length 100
-
-# Coverage
-uv run pytest tests/ --cov --cov-report=html
-
-# E2E (script, no directorio)
-MUTALAMBDA_E2E_SERIAL=1 python tests/e2e_tests.py --fast
+# Repetir con otra versión soportada
+PYTHON_VERSION=3.10 ./scripts/verify.sh
+PYTHON_VERSION=3.12 ./scripts/verify.sh
 ```
 
-**Estado**: suite verde en Python 3.10/3.11/3.12 (lint + tests + smoke en CI).
-~1,040 funciones de test (ver `docs/ARTIFACTS/test_count.txt`; ~1,120 items
-coleccionados incluyendo parametrización). La CI ejecuta la suite completa en
-cada push/PR.
+El script elimina `artifacts/` al inicio para evitar evidencia obsoleta, crea un
+entorno bloqueado con `uv sync --locked` y ejecuta Ruff, Black, mypy, pytest con
+cobertura, E2E en serie, smoke de CLI y el benchmark CPU. Sale con código
+distinto de cero si falla cualquier gate obligatorio.
+
+Para ejecutar solo las piezas principales:
+
+```bash
+uv run --locked python -m pytest tests/ --ignore=tests/e2e_tests.py -q
+uv run --locked python tests/e2e_tests.py --fast --serial
+```
+
+### Evidencia publicada
+
+Cada verificación deja sus resultados en `artifacts/`:
+
+- `artifacts/junit/pytest.xml` y `artifacts/junit/e2e.xml`: resultados JUnit.
+- `artifacts/coverage.xml` y `artifacts/coverage.json`: cobertura medida.
+- `artifacts/benchmark/phase6.json`: muestras CPU, semilla, workload y hash
+  SHA-256 del transcripto de mutaciones.
+- `artifacts/evidence/summary.json`: resumen validado de la evidencia.
+- `artifacts/smoke/`: salidas de los comandos CLI de smoke.
+
+CI publica estos archivos incluso cuando un gate falla (`if: always()`). Los
+artefactos se nombran `pr-gate-evidence-py3.11`,
+`python-package-evidence-py<versión>` y `cpu-quality-evidence-py<versión>`; el
+job de evidencia descarga y valida la matriz. La matriz funcional cubre Python
+3.10, 3.11 y 3.12. El inventario canónico de tests está en
+`docs/ARTIFACTS/test_count.txt`.
+
+### Estado de GPU
+
+El benchmark GPU está **omitido explícitamente** hasta que exista un runner
+CUDA auto-hospedado y validado. No hay evidencia GPU publicada; una build de
+PyTorch solo CPU no se presenta como resultado GPU.
 
 ## 📊 Benchmarking Científico
 
