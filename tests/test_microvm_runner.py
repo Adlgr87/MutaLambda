@@ -8,6 +8,7 @@ These tests verify:
 
 from __future__ import annotations
 
+import os
 import shutil
 import sys
 
@@ -287,6 +288,16 @@ def test_microvm_blocks_network_egress():
     assert (
         result.metrics.get("correctness") == 0.0 or not result.passed
     ), "candidate established a network connection — net egress not blocked"
+
+
+def test_microvm_build_sandbox_binds_python_prefixes():
+    """uv/setup-python symlinks need both the venv and base interpreter mounted."""
+    runner = MicroVMRunner(timeout_sec=5.0)
+    cmd = runner._build_sandbox(sys.executable, "/tmp/_work_dummy")
+    for path in (sys.prefix, sys.base_prefix):
+        assert path in cmd, f"missing read-only Python path: {path}"
+    resolved = os.path.realpath(sys.executable)
+    assert resolved in cmd or os.path.dirname(resolved) in cmd
 
 
 def test_microvm_build_sandbox_has_no_writable_host_bind():

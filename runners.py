@@ -19,6 +19,7 @@ import warnings
 import os
 import resource
 import shutil
+import site
 import subprocess
 import sys
 import tempfile
@@ -937,9 +938,9 @@ class MicroVMRunner:
           process cannot reach host processes, host network, or host IPC.
         - ``--unshare-net`` removes all network interfaces from the namespace,
           blocking network egress (cross-language host transfer via sockets).
-        - Read-only binds of only the interpreter, its lib dir, and the absolute
-          minimum system dirs. No writable host path is bound, so the candidate
-          cannot exfiltrate via the filesystem.
+        - Read-only binds of only the interpreter, its virtual-environment and
+          base prefixes, and the absolute minimum system dirs. No writable host
+          path is bound, so the candidate cannot exfiltrate via the filesystem.
         - ``/tmp`` is a fresh private tmpfs (``--tmpfs /tmp``) — there is NO
           ``--bind`` of any host directory, preventing cross-namespace file
           transfer to the host. Writable scratch only lives inside the sandbox.
@@ -948,7 +949,15 @@ class MicroVMRunner:
           cross-process/cross-language interaction on the host.
         - ``--die-with-parent`` ensures teardown if the supervisor dies.
         """
-        python_dir = os.path.dirname(python_bin)
+        python_paths: List[str] = []
+        for path in (
+            os.path.dirname(python_bin),
+            sys.prefix,
+            sys.base_prefix,
+            os.path.dirname(os.path.realpath(python_bin)),
+        ):
+            if path and os.path.exists(path) and path not in python_paths:
+                python_paths.append(path)
 
         cmd = [
             "bwrap",
@@ -969,17 +978,13 @@ class MicroVMRunner:
             "/tmp",
             "--dev",
             "/dev",
-            "--ro-bind",
-            python_bin,
-            python_bin,
-            "--ro-bind",
-            python_dir,
-            python_dir,
         ]
+        for path in python_paths:
+            cmd.extend(["--ro-bind", path, path])
 
         # Mount core system directories read-only
         for system_dir in ["/usr", "/bin", "/lib", "/lib64"]:
-            if os.path.exists(system_dir):
+            if os.path.exists(system_dir) and system_dir not in python_paths:
                 cmd.extend(["--ro-bind", system_dir, system_dir])
 
         # Bind the workdir at /work (candidate wrapper needs to write
@@ -1020,16 +1025,24 @@ class MicroVMRunner:
                     )
                 )
 
-            bwrap_cmd = self._build_sandbox(sys.executable, workdir)
+            python_runtime = os.path.realpath(sys.executable)
+            bwrap_cmd = self._build_sandbox(python_runtime, workdir)
+            sandbox_env = os.environ.copy()
+            site_packages = [path for path in site.getsitepackages() if os.path.isdir(path)]
+            if site_packages:
+                sandbox_env["PYTHONPATH"] = os.pathsep.join(site_packages)
+            else:
+                sandbox_env.pop("PYTHONPATH", None)
 
             start = time.perf_counter()
             try:
                 proc = subprocess.run(
-                    bwrap_cmd + [sys.executable, "/work/wrapper.py"],
+                    bwrap_cmd + [python_runtime, "/work/wrapper.py"],
                     capture_output=True,
                     text=True,
                     timeout=self.timeout_sec,
                     input=json.dumps(test_cases),
+                    env=sandbox_env,
                 )
             except subprocess.TimeoutExpired:
                 return _timeout_result(self.timeout_sec)
