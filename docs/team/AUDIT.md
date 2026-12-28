@@ -174,7 +174,7 @@ on Python 3.10 and 3.12.
 | Coverage (`muta_lambda`, `muta_ext`, `cli`) | 60.5172 % (6436 / 10635) | 60.51 % (6436 / 10636) |
 | Pytest duration with coverage | 103.72 s | 41.25 s (local final audit) |
 | Full verification duration | not measured | 72 s, exit 0 (local final audit, Python 3.11) |
-| Black tracked files compliant | 234 / 347 | 351 / 351 |
+| Black tracked files compliant | 234 / 347 | 352 / 352 |
 | Ruff hard-error selection | pass | pass |
 
 The 40 additional pytest cases are the workflow, evidence, benchmark and

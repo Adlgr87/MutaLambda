@@ -34,7 +34,7 @@ Base: `main` at `e49c4de7767297f331d8da7fc1f508eccb6e6489`.
 | Coverage (`muta_lambda`, `muta_ext`, `cli`) | 60.5172 % | 60.51 % |
 | Pytest duration with coverage | 103.72 s | 41.25 s (local final audit) |
 | Full `scripts/verify.sh` | not measured | 72 s, exit 0 (local final audit, Python 3.11) |
-| Black compliant tracked Python files | 234 / 347 | 351 / 351 |
+| Black compliant tracked Python files | 234 / 347 | 352 / 352 |
 
 The test universe differs by 40 new regression-contract cases. Coverage
 has no invented floor. Detailed commands, failures, repairs, benchmark
