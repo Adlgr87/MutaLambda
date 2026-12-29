@@ -335,6 +335,7 @@ class HFCLeagueEngine:
             self._cache_misses += len(results)
 
     def _reproduce_laboratory(self, llm_fn: Callable[[str], str]) -> List[Individual]:
+        """Produce unevaluated laboratory offspring from shuffled tier-one parents."""
         if not self.tier1:
             return []
 
@@ -703,12 +704,14 @@ MODULE:
     @staticmethod
     @_memoize
     def _parsimony_prune(code: str, _llm_fn: Optional[Callable[[str], str]]) -> str:
+        """Simplify constant-true branches and adjacent duplicate statements."""
         try:
             tree = copy.deepcopy(cached_parse(code))
 
             class Pruner(ast.NodeTransformer):
                 @staticmethod
                 def _dedupe(body: List[ast.stmt]) -> List[ast.stmt]:
+                    """Remove adjacent statements with identical ASTs."""
                     if not body:
                         return body
                     pruned = [body[0]]
@@ -718,6 +721,7 @@ MODULE:
                     return pruned
 
                 def visit_If(self, node: ast.If) -> ast.AST:
+                    """Prune constant-true branches and deduplicate branch bodies."""
                     node = self.generic_visit(node)
                     if isinstance(node.test, ast.Constant) and node.test.value is True:
                         return node.body
@@ -736,11 +740,13 @@ MODULE:
     @staticmethod
     @_memoize
     def _memory_optimization(code: str, _llm_fn: Optional[Callable[[str], str]]) -> str:
+        """Rewrite list-comprehension arguments to selected aggregate calls."""
         try:
             tree = copy.deepcopy(cached_parse(code))
 
             class MemoryOptimizer(ast.NodeTransformer):
                 def visit_Call(self, node: ast.Call) -> ast.AST:
+                    """Replace the first list-comprehension argument with its element."""
                     node = self.generic_visit(node)
                     if not node.args or not isinstance(node.args[0], ast.ListComp):
                         return node
@@ -765,11 +771,13 @@ MODULE:
     @staticmethod
     @_memoize
     def _loop_unrolling(code: str, _llm_fn: Optional[Callable[[str], str]]) -> str:
+        """Replace eligible single-iteration range loops with their bodies."""
         try:
             tree = copy.deepcopy(cached_parse(code))
 
             class LoopUnroller(ast.NodeTransformer):
                 def visit_For(self, node: ast.For) -> ast.AST:
+                    """Unroll loops over range(1)."""
                     if (
                         isinstance(node.iter, ast.Call)
                         and isinstance(node.iter.func, ast.Name)
@@ -791,11 +799,13 @@ MODULE:
 
     @staticmethod
     def _type_hint_inference(code: str, _llm_fn: Optional[Callable[[str], str]]) -> str:
+        """Attempt to add type information to simple constant assignments."""
         try:
             tree = copy.deepcopy(cached_parse(code))
 
             class TypeHintInferer(ast.NodeTransformer):
                 def visit_Assign(self, node: ast.Assign) -> ast.AST:
+                    """Attach inferred type information to a simple assignment target."""
                     if len(node.targets) != 1 or not isinstance(node.targets[0], ast.Name):
                         return node
                     annotation_name = None
@@ -824,11 +834,13 @@ MODULE:
 
     @staticmethod
     def _for_to_while(code: str) -> str:
+        """Rewrite eligible range-based for loops as while loops."""
         try:
             tree = copy.deepcopy(cached_parse(code))
 
             class ForToWhile(ast.NodeTransformer):
                 def visit_For(self, node: ast.For) -> ast.AST:
+                    """Translate one- or two-argument range loops to while loops."""
                     if not (
                         isinstance(node.iter, ast.Call)
                         and isinstance(node.iter.func, ast.Name)

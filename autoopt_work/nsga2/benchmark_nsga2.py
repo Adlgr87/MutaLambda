@@ -20,6 +20,7 @@ from mutalambda_engines.fitness_vector import FitnessVector
 
 
 def make_population(n, seed=42):
+    """Create a reproducible population with randomized fitness values."""
     rng = random.Random(seed)
     pop = []
     for i in range(n):
@@ -38,6 +39,7 @@ def make_population(n, seed=42):
 
 
 def benchmark_sort(n, iterations=1000):
+    """Return average and minimum sort times in microseconds after warmup."""
     pop = make_population(n)
     for _ in range(200):
         non_dominated_sort(pop)
@@ -52,6 +54,7 @@ def benchmark_sort(n, iterations=1000):
 
 
 def benchmark_crowding(n, iterations=5000):
+    """Return average crowding-distance time in microseconds after warmup."""
     pop = make_population(n)
     for _ in range(500):
         _crowding_distance(pop)
@@ -65,6 +68,7 @@ def benchmark_crowding(n, iterations=5000):
 
 
 def main():
+    """Print sorting and crowding benchmarks for several population sizes."""
     print("=" * 60)
     print("NSGA-II Auto-Opt Benchmark")
     print(f"_FITNESS_DIMS = {_FITNESS_DIMS}")
